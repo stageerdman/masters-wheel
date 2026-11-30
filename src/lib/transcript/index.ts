@@ -4,10 +4,10 @@
 // on-disk shape (serializeTranscript), so every transcript on disk ends up
 // timestamped the same way regardless of which tool produced it.
 
-import { FORMAT_PARSERS, type ParsedTranscript, type TranscriptEntry } from "./formats";
+import { FORMAT_PARSERS, formatTimestamp, type ParsedTranscript, type TranscriptEntry } from "./formats";
 
 export type { ParsedTranscript, TranscriptEntry, TranscriptMetaField } from "./formats";
-export { parseTimestampToSeconds, UNLABELED_SPEAKER } from "./formats";
+export { formatTimestamp, parseTimestampToSeconds, UNLABELED_SPEAKER } from "./formats";
 
 export function parseTranscript(raw: string): ParsedTranscript | null {
   for (const parse of FORMAT_PARSERS) {
@@ -17,18 +17,6 @@ export function parseTranscript(raw: string): ParsedTranscript | null {
   return null;
 }
 
-// Canonical mm:ss (or h:mm:ss past the one-hour mark) display — the
-// "standardized version" every transcript gets rewritten to on import,
-// regardless of how its source tool formatted timestamps.
-export function formatTimestamp(totalSeconds: number): string {
-  const whole = Math.max(0, Math.round(totalSeconds));
-  const hours = Math.floor(whole / 3600);
-  const minutes = Math.floor((whole % 3600) / 60);
-  const seconds = whole % 60;
-  const mm = String(minutes).padStart(2, "0");
-  const ss = String(seconds).padStart(2, "0");
-  return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
-}
 
 export function serializeTranscript(parsed: ParsedTranscript): string {
   const frontmatter = parsed.meta.map(({ key, value }) => `${key}: ${value}`).join("\n");

@@ -19,6 +19,7 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import type { Scorecard, ScorecardItem } from "@/lib/scorecard";
 import type { QuestionAnalysis, QuestionAnswerPair } from "@/lib/questionAnalysis";
 import { CLIENT_CARD_FIELDS, type ClientCard } from "@/lib/clientCard";
+import { parseVictoryWall, type VictoryWall } from "@/lib/victoryWall";
 import { BASE_DIR, spaceRecordsDir, STORAGE_DIR_NAME } from "@/lib/spaces/paths";
 import { getActiveSpace, getActiveSpaceFolder } from "@/lib/spaces/activeSpaceStore";
 import { getStorageOverview, videoRemoved } from "@/lib/onedrive/storage";
@@ -338,6 +339,28 @@ export async function readQuestionAnalysis(id: string): Promise<QuestionAnalysis
 // Overwrites question_analysis.json with a freshly generated analysis.
 export async function writeQuestionAnalysis(id: string, analysis: QuestionAnalysis): Promise<void> {
   await writeTextFile(questionAnalysisPath(id), JSON.stringify(analysis, null, 2), { baseDir: BASE_DIR });
+}
+
+const VICTORY_WALL_FILE_NAME = "victory_wall.json";
+
+function victoryWallPath(id: string) {
+  return `${recordDir(id)}/${VICTORY_WALL_FILE_NAME}`;
+}
+
+// Reads a record's victory_wall.json. Returns null if it hasn't been run
+// yet (or the file is corrupt). Zero wins is a real saved result.
+export async function readVictoryWall(id: string): Promise<VictoryWall | null> {
+  try {
+    const text = await readTextFile(victoryWallPath(id), { baseDir: BASE_DIR });
+    return parseVictoryWall(text);
+  } catch {
+    return null;
+  }
+}
+
+// Overwrites victory_wall.json with a fresh run (a re-run fully replaces it).
+export async function writeVictoryWall(id: string, wall: VictoryWall): Promise<void> {
+  await writeTextFile(victoryWallPath(id), JSON.stringify(wall, null, 2), { baseDir: BASE_DIR });
 }
 
 // Same tolerant "missing/corrupt is just absent" parsing as the others; a

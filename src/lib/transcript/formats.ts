@@ -33,6 +33,20 @@ export function parseTimestampToSeconds(raw: string): number | null {
   return seconds;
 }
 
+// Canonical mm:ss (or h:mm:ss past the one-hour mark) display — the
+// "standardized version" every transcript gets rewritten to on import,
+// regardless of how its source tool formatted timestamps. Lives here (not
+// index.ts) so node-tested modules can import it with a relative path.
+export function formatTimestamp(totalSeconds: number): string {
+  const whole = Math.max(0, Math.round(totalSeconds));
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  const seconds = whole % 60;
+  const mm = String(minutes).padStart(2, "0");
+  const ss = String(seconds).padStart(2, "0");
+  return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
 function parseFrontmatter(raw: string): { meta: TranscriptMetaField[]; body: string } | null {
   const frontmatterMatch = raw.replace(/^\uFEFF/, "").match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
   if (!frontmatterMatch) return null;
