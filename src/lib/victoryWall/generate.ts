@@ -26,7 +26,7 @@ Rules:
 - Reward moves that serve the client, not pressure or manipulation.
 - Not a win: filler, "does that make sense?"-style check-ins, moments that changed nothing.
 - The transcript is timestamped per line as [mm:ss] or [h:mm:ss]. TIMESTAMP is the exact timestamp of the line where the quote starts, or "none" if you can't place it.
-- CLIP is the shortest window that lets a viewer understand the moment: start where the setup begins (e.g. the prospect's question or objection), end when the moment lands. It must contain the quote and last from a few seconds up to 2 minutes at most. Use transcript timestamps, or "none" when TIMESTAMP is "none".
+- CLIP is the shortest window that lets a viewer understand the moment: start where the setup begins (e.g. the prospect's question or objection), end when the moment lands. Timestamps mark where a line starts, so the end is the timestamp of the line AFTER the moment, always later than TIMESTAMP. It must contain the quote and last from a few seconds up to 2 minutes at most. Use transcript timestamps, or "none" when TIMESTAMP is "none".
 
 TYPE is exactly one of: great-question, objection-handled, strong-close, rapport, value-made-clear, active-listening, next-step-locked.
 
