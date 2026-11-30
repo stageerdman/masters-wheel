@@ -60,6 +60,18 @@ export function ScorecardIcon() {
   );
 }
 
+// Laurel wreath: two branches rising from the bottom centre, open on top.
+export function WinsIcon() {
+  return (
+    <Icon>
+      <path d="M12 20c-4.4 0-7.5-3.6-7.5-8 0-1.9.5-3.6 1.5-5" />
+      <path d="M12 20c4.4 0 7.5-3.6 7.5-8 0-1.9-.5-3.6-1.5-5" />
+      <path d="M5 15.5c1.6-.1 2.8.6 3.4 1.8M4.5 11.5c1.5.2 2.6 1.1 3 2.4M5.6 7.6c1.3.5 2.1 1.5 2.3 2.8" />
+      <path d="M19 15.5c-1.6-.1-2.8.6-3.4 1.8M19.5 11.5c-1.5.2-2.6 1.1-3 2.4M18.4 7.6c-1.3.5-2.1 1.5-2.3 2.8" />
+    </Icon>
+  );
+}
+
 // Closed-captions "CC".
 export function TranscriptIcon() {
   return (

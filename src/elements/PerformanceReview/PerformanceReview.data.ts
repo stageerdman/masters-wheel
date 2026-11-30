@@ -6,12 +6,14 @@
 import type { Scorecard } from "@/lib/scorecard";
 import type { QuestionAnalysis } from "@/lib/questionAnalysis";
 import type { ClientCard } from "@/lib/clientCard";
+import type { VictoryWall } from "@/lib/victoryWall";
 import type { BookmarkMeta } from "@/elements/BookmarkBadge/BookmarkBadge";
 import {
   ClientCardIcon,
   QuestionsIcon,
   ScorecardIcon,
   TranscriptIcon,
+  WinsIcon,
 } from "./children/KindIcon/KindIcon";
 import type { BackupState } from "./PerformanceReview.backup";
 
@@ -28,14 +30,15 @@ export type { BackupState, BackupMark, RawBackup } from "./PerformanceReview.bac
 // themselves, which are generic over any kind set — see
 // `updates/2026-11-06 TRAINING-ROOM - OPEN/wiki.md` for why.
 // Notes isn't one of them: it always sits in the Hero under the video.
-export type ContentKind = "questions" | "clientCard" | "scorecard" | "transcript";
+export type ContentKind = "questions" | "clientCard" | "scorecard" | "wins" | "transcript";
 
-export const CONTENT_KIND_ORDER: ContentKind[] = ["questions", "clientCard", "scorecard", "transcript"];
+export const CONTENT_KIND_ORDER: ContentKind[] = ["questions", "clientCard", "scorecard", "wins", "transcript"];
 
 export const CONTENT_KIND_META: Record<ContentKind, BookmarkMeta> = {
   questions: { label: "QA", name: "Question Analysis", icon: QuestionsIcon, color: "var(--color-bookmark-questions)" },
   clientCard: { label: "CC", name: "Client Card", icon: ClientCardIcon, color: "var(--color-bookmark-client-card)" },
   scorecard: { label: "SC", name: "Scorecard", icon: ScorecardIcon, color: "var(--color-bookmark-scorecard)" },
+  wins: { label: "VW", name: "Victory Wall", icon: WinsIcon, color: "var(--color-bookmark-wins)" },
   transcript: { label: "TR", name: "Transcript", icon: TranscriptIcon, color: "var(--color-bookmark-transcript)" },
 };
 
@@ -121,6 +124,8 @@ export type VideoRecord = {
   questionAnalysis: QuestionAnalysis | null;
   // null until "Generate Client Card" has been run at least once.
   clientCard: ClientCard | null;
+  // null until "Find my wins" has been run at least once.
+  victoryWall: VictoryWall | null;
   offeredAmount: number | null;
   offeredCurrency: string | null;
   description: string;

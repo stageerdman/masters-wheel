@@ -57,6 +57,7 @@ import {
 } from "@/lib/transcript/generate";
 import { useStorageOverview } from "@/lib/onedrive/useStorageOverview";
 import { backupStateFor, compareNewestFirst, type CallState, type VideoRecord } from "./PerformanceReview.data";
+import { useVictoryWallData } from "./PerformanceReview.victoryWall";
 
 const WRITE_DEBOUNCE_MS = 400;
 
@@ -330,6 +331,8 @@ export function usePerformanceReviewData() {
       ? heroStreamUrl(selectedSummary.id, selectedSummary.heroFileName)
       : null;
 
+  const { victoryWallFor, victoryWallControls } = useVictoryWallData(selectedId, transcripts);
+
   const spaceId = getActiveSpace().id;
   const videos: VideoRecord[] = summaries.map((summary) => ({
     id: summary.id,
@@ -342,6 +345,7 @@ export function usePerformanceReviewData() {
     notes: docs[summary.id] ?? "",
     questionAnalysis: questionAnalyses[summary.id] ?? null,
     clientCard: clientCards[summary.id] ?? null,
+    victoryWall: victoryWallFor(summary.id),
     offeredAmount: summary.offeredAmount,
     offeredCurrency: summary.offeredCurrency,
     description: summary.description,
@@ -877,6 +881,7 @@ export function usePerformanceReviewData() {
     onGenerateClientCard: () => {
       if (selectedId) generateClientCard(selectedId);
     },
+    victoryWallControls,
     isVideoUploadOpen,
     openVideoUpload,
     closeVideoUpload,

@@ -27,6 +27,7 @@
   --color-bookmark-notes: #d97706;
   --color-bookmark-client-card: #0d9488;
   --color-bookmark-scorecard: #be185d;
+  --color-bookmark-wins: #9a6b2f;
   --color-bookmark-frames: #8c6b85;
   --color-on-chip: #ffffff;
   --color-action-training-ground: #ea580c;
@@ -138,6 +139,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --color-bookmark-wins: #b8864f;
     --color-surface: #0a0a0a;
     --color-text: #ededed;
     --color-text-muted: #9ca3af;
