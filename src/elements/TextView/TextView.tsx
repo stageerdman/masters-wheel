@@ -2,6 +2,7 @@ import { Transcript } from "@/elements/Transcript/Transcript";
 import { Scorecard } from "@/elements/Scorecard/Scorecard";
 import { QuestionAnalysis } from "@/elements/QuestionAnalysis/QuestionAnalysis";
 import { ClientCard } from "@/elements/ClientCard/ClientCard";
+import { VictoryWall, type VictoryWallControls } from "@/elements/VictoryWall/VictoryWall";
 import type { ContentKind, VideoRecord } from "@/elements/PerformanceReview/PerformanceReview.data";
 import type { TranscriptGenerationState } from "@/lib/transcript/generate";
 import type { ScorecardCriterionDef } from "@/lib/settings";
@@ -29,6 +30,8 @@ type TextViewProps = {
   isGeneratingClientCard: boolean;
   onGenerateClientCard: () => void;
   clientCardError: string | null;
+  victoryWall: VictoryWallControls;
+  heroSrc: string | null;
 };
 
 // Renders whichever text type is active.
@@ -55,6 +58,8 @@ export function TextView({
   isGeneratingClientCard,
   onGenerateClientCard,
   clientCardError,
+  victoryWall,
+  heroSrc,
 }: TextViewProps) {
   if (kind === "questions") {
     return (
@@ -98,14 +103,24 @@ export function TextView({
     );
   }
 
-  return (
-    <Scorecard
-      scorecard={video.scorecard}
-      isGenerating={isGeneratingScorecard}
-      onGenerate={onGenerateScorecard}
-      onSeek={onSeekTranscript}
-      criteria={scorecardCriteria}
-      error={scorecardError}
-    />
-  );
+  if (kind === "wins") {
+    // Keyed per call so the clip player and reveal state reset when switching calls.
+    return <VictoryWall key={video.id} data={video.victoryWall} heroSrc={heroSrc} controls={victoryWall} />;
+  }
+
+  if (kind === "scorecard") {
+    return (
+      <Scorecard
+        scorecard={video.scorecard}
+        isGenerating={isGeneratingScorecard}
+        onGenerate={onGenerateScorecard}
+        onSeek={onSeekTranscript}
+        criteria={scorecardCriteria}
+        error={scorecardError}
+      />
+    );
+  }
+
+  const exhaustive: never = kind;
+  return exhaustive;
 }

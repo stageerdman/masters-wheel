@@ -38,7 +38,9 @@ test("parseVictoryWall returns null for malformed JSON or shape", () => {
 });
 
 test("a stored win without clip fields reads as a text-only card", () => {
-  const { clipStartSec, clipEndSec, ...legacy } = WIN;
+  const legacy = { ...WIN };
+  delete legacy.clipStartSec;
+  delete legacy.clipEndSec;
   const [win] = parseVictoryWall(JSON.stringify({ ...noWins, wins: [legacy] })).wins;
   assert.equal(win.clipStartSec, null);
   assert.equal(win.clipEndSec, null);
