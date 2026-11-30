@@ -47,7 +47,7 @@ export type VictoryWall = {
   wins: Win[];                 // 0–6, call order (ascending timestampSec, nulls last)
 };
 ```
-- Stored as `victory_wall.json` in the record folder (`readVictoryWall` / `writeVictoryWall` / `parseVictoryWall` in `src/lib/records/index.ts`, mirroring the question-analysis trio). `parseVictoryWall` returns `null` for malformed JSON.
+- Stored as `victory_wall.json` in the record folder (`readVictoryWall` / `writeVictoryWall` in `src/lib/records/index.ts`, mirroring the question-analysis pair). `parseVictoryWall(text): VictoryWall | null` lives in **`src/lib/victoryWall/index.ts`**, not in `records`, and returns `null` for malformed JSON. Reason: `records/index.ts` imports through `@/` aliases and Tauri APIs, so `node --test` can't load it; the pure parser must sit in the relative-import module to be testable. `readVictoryWall` calls it.
 - `VideoRecord.victoryWall: VictoryWall | null`, built as `victoryWalls[id] ?? null` (exactly like QA, with no `undefined` loading state). Lazy-loaded on session select.
 - Run status is **not on disk**. It's derived from the file plus two in-memory slots per session in `PerformanceReview.script.ts`: `victoryWallGenerating`, `victoryWallError`. The file existing means "done".
 
@@ -173,7 +173,7 @@ Every phase ends with `npm run lint`, `npx tsc --noEmit` and `npm test` (plus `c
 - **Manual check:** a session with a transcript → Victory Wall bookmark → one button → it starts. A session with no transcript → the "No transcript yet" dialog.
 
 ### P2: the data shape and storage
-- `index.ts` types, `generate.ts` (prompt, parser, `quoteIsVerbatim`, the default model), and the `records` trio for `victory_wall.json` with lazy load on select.
+- `index.ts` types + `parseVictoryWall`, `generate.ts` (prompt, parser, `quoteIsVerbatim`, the default model; relative imports only, e.g. `../transcript/formats.ts`, like `clientCard/generate.ts`), and `readVictoryWall`/`writeVictoryWall` in `records` for `victory_wall.json` with lazy load on select.
 - **Tests:** the parser handles well-formed blocks, preamble and indentation. A block with a missing field is skipped. An unknown type is dropped. `none` → `null`. `[h:mm:ss]` and `mm:ss` are parsed. Results are sorted by time with nulls last. Only 6 are kept. Ids are `w1…wN`. An empty reply gives `wins: []` (no throw). A non-verbatim quote is dropped. `quoteIsVerbatim` passes for case, punctuation and whitespace differences and for "…" fragments in order. It fails for out-of-order fragments and invented words. It passes across a stripped `[mm:ss]` token. `parseVictoryWall` round-trips and returns `null` for malformed JSON.
 - **Manual check:** run it once and open `victory_wall.json` in the record folder.
 

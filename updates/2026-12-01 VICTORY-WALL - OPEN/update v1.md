@@ -33,7 +33,7 @@ nothing per session and shows nothing in Detail). The twin to copy is
    **Victory Wall bookmark** on the `SplitRail` (a new `ContentKind`
    beside QA / CC / SC / TR in `CONTENT_KIND_ORDER`/`CONTENT_KIND_META`).
 2. `TextView` renders the new Victory Wall element. Empty state = **one
-   button** ("extract wins" — final label from `SPEC.md`).
+   button**, **Find my wins** (final copy in `SPEC.md`).
 3. Click → `onGenerateVictoryWall` → `generateVictoryWall(selectedId)` in
    `PerformanceReview.script.ts`, a copy of `generateQuestionAnalysis`:
    transcript guard (native "No transcript yet" info dialog), set
@@ -90,11 +90,12 @@ CLAUDE.md) — each phase lists the manual check for the user.
   language as the call, 0–6 wins, never pad, reward client-serving moves
   not pressure. **Zero wins returns `{ wins: [] }` — it does not throw**
   (unlike `generateQuestionAnalysis`). Unknown types are dropped.
-  Model/effort per `SPEC.md` (research leans default model, see open
-  question 4).
-- `src/lib/records/index.ts`: `readVictoryWall`/`writeVictoryWall`/
-  `parseVictoryWall` → `victory_wall.json` in the record folder, mirroring
-  the question-analysis trio; lazy load on session select.
+  Default model, no override (decided in `SPEC.md`). Quotes that are not
+  verbatim are dropped by the parser. Relative imports only so
+  `node --test` can load it.
+- `parseVictoryWall` (pure) in `src/lib/victoryWall/index.ts`;
+  `readVictoryWall`/`writeVictoryWall` in `src/lib/records/index.ts` →
+  `victory_wall.json` in the record folder; lazy load on session select.
 - Status lives like QA's: in-memory `generating` + `error` per session,
   the file itself means "done"; no file = "not run yet".
 - **Tests:** parser — well-formed blocks, missing fields skipped, unknown
@@ -151,12 +152,14 @@ badges. Reasons: `docs/victory-wall/01-research.md` → Scope.
 
 ## Status
 - [x] Research — `docs/victory-wall/01-research.md`
-- [ ] Magic + naming — `02-magic.md`
-- [ ] Design — `03-design.md`
-- [ ] Review + final `SPEC.md`
-- [ ] P1 · [ ] P2 · [ ] P3 · [ ] P4 · [ ] P5
+- [x] Magic + naming — `02-magic.md`
+- [x] Design — `03-design.md`
+- [x] Review + final `SPEC.md` (signed off by Eraser)
+- [ ] P1 · [ ] P2 · [ ] P3 · [ ] P4 · [ ] P5 — build by Uncle Bob from `SPEC.md`
 
 ## Open questions
-See `docs/victory-wall/01-research.md` → Open questions (trigger reading,
-cross-session wall, seek offset, model choice, where "reveal seen" is
-stored, training sessions).
+Closed in `SPEC.md` §2 (bookmark position, model, −2 s seek on the Wall
+only, reveal flag in memory, training sessions allowed, zero-win re-run
+replaces). Still open: whether "like Analytics" = the Question Analysis
+pattern is what the user meant — confirmed with them at the P1 manual
+check.
