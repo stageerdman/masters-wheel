@@ -542,6 +542,18 @@ between the two lists. Each page gets its own section as pages get added.
       `search_performance_reviews` both read/search it, so an agent can
       look up what was asked/learned on a call without touching the raw
       transcript.
+- [x] Victory Wall (laurel bookmark in Detail, 2026-12-01): a "Find my
+      wins" button runs one local `claude` CLI call over the transcript
+      (same shell-out pattern as Scorecard — `src/lib/victoryWall/`) and
+      puts up to 6 of the salesperson's best moments on the wall: each a
+      verbatim quote (invented quotes are dropped by a verbatim guard), a
+      win type icon, why it worked, and a replayable 3–120 s clip of the
+      real video (a `#t=` window that stops on its own). Persists to
+      `victory_wall.json`. States: not run yet, running, error + Try again,
+      wins, no wins found (a real saved result), re-run, and a failed
+      re-run that keeps the old wall. Needs a transcript first. See
+      `docs/victory-wall/SPEC.md` and
+      `updates/2026-12-01 VICTORY-WALL - OPEN/wiki.md`.
 - [x] Right-clicking a record in Navigation opens a context menu: "Open
       folder in Finder" (reveals the record's real on-disk folder),
       "Remove video" (shown only if a hero file exists — deletes just
