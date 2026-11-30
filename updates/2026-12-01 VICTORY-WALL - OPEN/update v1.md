@@ -9,10 +9,12 @@ specific moments they did something skillful — save them with the
 session, and show them as their own **Victory Wall** category in the
 session's Detail view.
 
-A win = `{ id, type, quote, timestampSec, why }`: the moment type (great
-question, objection handled, strong close, …), the salesperson's own words
-verbatim, where it happened (jumps the video), and one sentence on why it
-was good. Full definition: `docs/victory-wall/01-research.md` → "Working
+A win = `{ id, type, quote, timestampSec, clipStartSec, clipEndSec, why }`:
+the moment type (great question, objection handled, strong close, …), the
+salesperson's own words verbatim, where it happened, a **clip** of the
+call around it (a few seconds up to **2 minutes**, enough context), and
+one sentence on why it was good. The wall is a one-column **feed of clip
+cards** (like the Instagram home page on a computer), per session. Full definition: `docs/victory-wall/01-research.md` → "Working
 definition of a win".
 
 ## Design docs
@@ -40,114 +42,142 @@ nothing per session and shows nothing in Detail). The twin to copy is
    generating, clear old error, call `src/lib/victoryWall/generate.ts`
    (`run_claude_once`), on success set state + `writeVictoryWall`, on
    failure set the error slot.
-4. Results render in that same Detail card; a card's timestamp calls
-   `onSeek` → `seekTranscript`, same as `QuestionRow`.
+4. Results render in that same Detail card as a feed. Each card plays
+   its own clip: a window of the session's hero video (`heroSrc` +
+   `#t=start,end`, hard stop at the end). No new video files.
 
 **Exactly one trigger.** No Main Menu entry, no header `ActionIsland`
 button, no context menu. Clicks from a selected, transcribed session to
 seeing its wins: 2 (bookmark, button) + the wait.
 
 ## Phased roadmap
-Every phase ends with tests. Run `npm run lint`, `npx tsc --noEmit` and
-(if Rust is touched) `cargo check` at the end of every phase, plus the
-phase's own tests. Live click-through can't be done by agents here (see
-CLAUDE.md) — each phase lists the manual check for the user.
+Every phase ends with tests: `npm run lint`, `npx tsc --noEmit` and
+**`npm test`** (plus `cargo check` if Rust is touched), plus the phase's
+own tests below. The test lines here are copied from `SPEC.md` §6, which
+wins if they ever differ. The project has **no React render harness**, so
+tests are `node --test` files in `src/lib/victoryWall/*.test.mjs`: pure
+helper tests, plus **source-text tests** that read `.ts/.tsx` files with
+`fs` and assert on their text. There are no render, mocked-`invoke` or
+snapshot tests. Live click-through can't be done by agents here (see
+CLAUDE.md), so each phase lists the user's manual check.
 
 ### P1 — "Extract wins" trigger, reusing the Analytics (Question Analysis) pattern
-- `PerformanceReview.data.ts`: add `ContentKind` `"wins"`, its entry in
-  `CONTENT_KIND_ORDER` (position per `SPEC.md`) and `CONTENT_KIND_META`
-  (label, name, icon, `--color-bookmark-wins` — the one new category
-  token, added to `globals.css` per the category-palette rule).
+- `PerformanceReview.data.ts`: `ContentKind` `"wins"` right before
+  `"transcript"` in `CONTENT_KIND_ORDER`, its `CONTENT_KIND_META` entry,
+  `WinsIcon`, and the one new token `--color-bookmark-wins`.
 - `VideoRecord.victoryWall: VictoryWall | null`.
 - `PerformanceReview.script.ts`: `victoryWalls`, `victoryWallGenerating`,
-  `victoryWallError` state and `generateVictoryWall(id)` — a line-for-line
-  sibling of `generateQuestionAnalysis`; expose `onGenerateVictoryWall`,
-  `isGeneratingVictoryWall`, `victoryWallError`.
-- Thread the same props through `PerformanceReview.tsx` → `Detail` →
-  `TextView` (both panes), exactly like the QA props.
-- `TextView`: `kind === "wins"` renders the new element (P3); in P1 a
-  minimal placeholder with the one button is enough.
+  `victoryWallError` and `generateVictoryWall(id)` (a line-for-line sibling
+  of `generateQuestionAnalysis`, with the same transcript guard), exposed
+  as `onGenerateVictoryWall` / `isGeneratingVictoryWall` /
+  `victoryWallError`. These are threaded through `PerformanceReview.tsx` →
+  `Detail` → `TextView` in both panes.
+- `TextView`: a `"wins"` branch (a placeholder with the one **Find my
+  wins** button is enough), an explicit `"scorecard"` branch, and the
+  `never` check.
 - Nothing added to `MainMenu`, `AppHeader`/`ActionIsland` or any menu.
-- **Tests:** the bookmark appears in `CONTENT_KIND_ORDER`; `TextView`
-  renders the Victory Wall for `"wins"`; the trigger with no transcript
-  shows the info dialog and does not call the CLI (mocked `invoke`); a
-  grep-style test that `ActionIsland`/`MainMenu` reference no
-  victory-wall trigger (one place per action).
-- **Manual check:** session with transcript → Victory Wall bookmark → one
-  button → it starts.
+- **Tests (source-text):** `CONTENT_KIND_ORDER` lists `"wins"` right
+  before `"transcript"`. `TextView.tsx` has a `"wins"` branch and the
+  `never` check. The `MainMenu` and `ActionIsland` sources don't mention
+  victory/wins. `generateVictoryWall` checks the transcript before calling
+  the generator (the guard comes before the generate call). `tsc` fails if
+  any kind is unhandled.
+- **Manual check:** a session with a transcript → Victory Wall bookmark →
+  one button → it starts. A session with no transcript → the "No
+  transcript yet" dialog.
 
-### P2 — Wins data shape and storage
-- `src/lib/victoryWall/index.ts`: types —
-  `WinType` (fixed list: `great-question`, `objection-handled`,
-  `strong-close`, `rapport`, `value-made-clear`, `active-listening`,
-  `next-step-locked` — final names in `SPEC.md`),
-  `Win { id: string; type: WinType; quote: string; timestampSec: number | null; why: string }`,
-  `VictoryWall { generatedAt: string; wins: Win[] }`.
-- `src/lib/victoryWall/generate.ts`: prompt + labeled-line parser
-  (`TYPE:`/`QUOTE:`/`TIMESTAMP:`/`WHY:` blocks), same defensive parsing as
-  `questionAnalysis/generate.ts`. Rules in the prompt: salesperson only,
-  quote **verbatim** from the transcript (trim with "…" only), same
-  language as the call, 0–6 wins, never pad, reward client-serving moves
-  not pressure. **Zero wins returns `{ wins: [] }` — it does not throw**
-  (unlike `generateQuestionAnalysis`). Unknown types are dropped.
-  Default model, no override (decided in `SPEC.md`). Quotes that are not
-  verbatim are dropped by the parser. Relative imports only so
-  `node --test` can load it.
-- `parseVictoryWall` (pure) in `src/lib/victoryWall/index.ts`;
-  `readVictoryWall`/`writeVictoryWall` in `src/lib/records/index.ts` →
-  `victory_wall.json` in the record folder; lazy load on session select.
-- Status lives like QA's: in-memory `generating` + `error` per session,
-  the file itself means "done"; no file = "not run yet".
-- **Tests:** parser — well-formed blocks, missing fields skipped, unknown
-  type dropped, `none` timestamp → `null`, `[h:mm:ss]` parsed, empty reply
-  → `wins: []` (no throw); `parseVictoryWall` round-trips and rejects
-  malformed JSON as `null`; a quote-is-verbatim check helper (every quote,
-  minus "…", is found in the transcript text) with tests.
+### P2 — Wins data shape, clip windows and storage
+- `src/lib/victoryWall/index.ts`: types (with `clipStartSec`/`clipEndSec`,
+  `CLIP_MIN_SEC = 3`, `CLIP_MAX_SEC = 120`) + `parseVictoryWall`.
+- `src/lib/victoryWall/generate.ts`: the prompt (with the CLIP rule: from
+  the setup to where the moment lands, 2 minutes at most), the
+  `TYPE`/`QUOTE`/`TIMESTAMP`/`CLIP`/`WHY` parser, `normalizeClip`,
+  `quoteIsVerbatim`, and the default model. Relative imports only.
+- `readVictoryWall`/`writeVictoryWall` in `records` → `victory_wall.json`,
+  lazy-loaded on select.
+- **Tests:** the parser handles well-formed blocks, preamble and
+  indentation. A block with a missing field is skipped. An unknown type is
+  dropped. `none` → `null`. `[h:mm:ss]` and `mm:ss` are parsed. Results
+  are sorted by time with nulls last. Only 6 are kept. Ids are `w1…wN`. An
+  empty reply gives `wins: []` (no throw). A non-verbatim quote is dropped.
+  `quoteIsVerbatim` passes for case, punctuation and whitespace
+  differences and for "…" fragments in order. It fails for out-of-order
+  fragments and invented words. It passes across a stripped `[mm:ss]`
+  token. `parseVictoryWall` round-trips (clip fields included), returns
+  `null` for malformed JSON, and reads a win without clip fields as `null`
+  clips.
+  **Clip tests:** a `CLIP: 12:20 - 13:05` line is parsed, including the
+  `[ ]`/`h:mm:ss` forms. A block with no CLIP line is kept and gets the
+  fallback window. `normalizeClip`: `t = null` gives null/null. A missing,
+  reversed or quote-excluding window gives `[t−5, t+25]`, clamped at 0. If
+  `start > t`, the start moves to `t`. A 300 s window is cut to 120 s and
+  still contains `t`. A 1 s window is stretched to 3 s. Every result
+  satisfies `3 ≤ end − start ≤ 120` and `start ≤ t < end`. (source-text)
+  The prompt contains "2 minutes" and the `CLIP:` line.
+- **Manual check:** run it once and open `victory_wall.json`. Each placed
+  win has a clip window of 2 minutes or less.
 
-### P3 — Victory Wall category in session Detail
-- New `src/elements/VictoryWall/` (+ `children/WinCard/`) following the
-  element convention, built from `03-design.md`/`SPEC.md`, reusing
-  Master's Circle tokens only.
-- Win card: type icon + label, quote, timestamp (clickable →
-  `onSeek`; plainly not clickable when `null`), why line.
-- Header: title + live count, like `QuestionAnalysis`.
-- **Tests:** renders one card per win in order; timestamp click calls
-  `onSeek(seconds)`; a `null` timestamp renders no button; count text
-  singular/plural.
+### P3 — The Victory Wall feed in session Detail
+- The `VictoryWall` element (header + one-column feed, `playingId` for one
+  clip at a time), `WinCard` with its clip player (modelled on
+  `TrainingRoom`'s `ClipFeedItem`), `WinTypeIcon`, `WIN_TYPE_META`, and
+  the `view.ts` helpers `winCountLabel`, `winAriaLabel`, `clipSrc`,
+  `clipLengthLabel`, `clipAriaLabel`, `shouldStopClip` and `hasClip`.
+  `heroSrc` is threaded `PerformanceReview.tsx` → `Detail` → `TextView` →
+  `VictoryWall`.
+- **Tests:** `winCountLabel(1)` gives "1 win" and `(4)` gives "4 wins".
+  `winAriaLabel` with and without a time. `clipSrc` gives `…#t=740,785`.
+  `clipLengthLabel` gives "45 s", "1:15" and "2:00". `clipAriaLabel`
+  returns the copy text. `shouldStopClip` is false just before the end
+  and true at and after it. `hasClip` is false with no `heroSrc` or with
+  null clips. `WIN_TYPE_META` has exactly the seven types. (source-text)
+  `WinCard` renders `<video` only behind `hasClip(`. It has no `autoPlay`,
+  `loop` or `muted`. It calls `shouldStopClip` in its time-update handler.
+  Its `src` comes from `clipSrc(`. `TextView` passes `heroSrc` to
+  `VictoryWall`.
+- **Manual check:** the wall reads as a feed (clip, then type → time →
+  quote → why). A clip starts at the setup and stops on its own (2 minutes
+  at most). Starting a second clip pauses the first. A session without a
+  video shows text-only cards.
 
 ### P4 — States and magic
-- Every state from `SPEC.md`: not run (one button), running ("can take a
-  minute"), wins shown, **no wins found** (its own kind, calm state — not
-  the error), error + "Try again", re-run (old wins stay visible with a
-  "re-running" note; replaced only on success; kept on failure).
-- Re-run trigger lives inside the Victory Wall card only (per `SPEC.md`).
-- Magic moments from `02-magic.md` as finalised in `SPEC.md` — each plays
-  once per session (not on every visit), stays quiet for 0–1 wins, and has
-  a `prefers-reduced-motion` fallback.
-- **Tests:** a render test per state; re-run failure keeps old wins and
-  shows the error; "no wins" never shows error styling; the reveal flag
-  is set after first play and suppresses replay; reduced-motion path
-  renders the final state with no animation.
+- `victoryWallStatus` and every state in `SPEC.md` §5. The re-run trigger
+  lives only inside the card. The reveal set (`addNewResult` /
+  `markRevealed`) and the `.reveal` CSS under reduced motion.
+- **Tests:** `victoryWallStatus` covers all 7 rows of the table. On a
+  failed re-run, the old data is kept and the error is set (source-text:
+  the script leaves `victoryWalls[id]` untouched on failure, plus a helper
+  test). `addNewResult` then `markRevealed` gives an empty set (the reveal
+  plays once), and a load from disk never calls `addNewResult`
+  (source-text: only the success path calls it). (source-text)
+  `VictoryWall` holds one `playingId` and passes
+  `isPlaying={playingId === win.id}`. The `noWins` branch never uses
+  `errorText`. `.reveal` exists only inside `prefers-reduced-motion:
+  no-preference`. There's no `outline` in the Victory Wall CSS.
+- **Manual check:** a won call shows the reveal once and not on re-open. A
+  flat call shows a calm "no wins". With reduced motion on, the cards
+  appear at once.
 
 ### P5 — Polish
-- Copy pass on every label and state (plain first, themed second).
-- Keyboard: bookmark, button and each timestamp reachable and focusable
-  with visible `box-shadow` focus (never `outline`); meaningful
-  `aria-label`s.
-- Long quotes, non-English calls, 1 vs 6 wins, very long sessions.
-- `FEATURES.md` updated (Performance Review section: Victory Wall is
-  real), `wiki.md` in this folder with the decisions made.
-- App rebuilt (`npm run app:build`) so Start opens the newest app.
-- **Tests:** full suite + lint + `tsc --noEmit`; an accessibility check
-  that every interactive part has a label; a snapshot of the long-quote
-  and non-English cases.
-- **Manual check for the user:** run it on one won call and one lost call;
-  confirm quotes match what was said, timestamps jump right, and "no wins"
-  feels kind, not broken.
+- A copy pass against the copy table. Keyboard and focus rings. Long
+  quotes, non-English calls, 1 vs 6 wins, very long sessions (2 h+ video,
+  clips near the end).
+- Update `FEATURES.md` (Performance Review: Victory Wall is real). Write
+  `wiki.md` in this folder with the decisions. Rebuild with
+  `npm run app:build` so Start opens the newest app.
+- **Tests:** the full suite (`npm test`) plus lint and `tsc`.
+  (source-text) Every `<button>` and `<video>` in `VictoryWall/**` has
+  visible text or an `aria-label`. The parser and `quoteIsVerbatim` work
+  on a long quote and a non-English (e.g. Dutch, with accents) transcript
+  fixture.
+- **Manual check for the user:** run it on one won call and one lost call.
+  Confirm the quotes match what was said, each clip shows the whole moment
+  in 2 minutes or less, and "no wins" feels kind, not broken.
 
 ## Out of scope (v1)
-Cross-session wall (all wins across calls), editing/pinning/adding wins,
-sharing/export, MCP exposure, auto-run after transcription, streaks or
+Per-win clips and the per-session feed are **in** v1. Out: the
+cross-session wall (one feed of wins across all calls), editing/pinning/
+adding wins, clip export/download, MCP exposure, auto-run after transcription, streaks or
 badges. Reasons: `docs/victory-wall/01-research.md` → Scope.
 
 ## Status
@@ -158,8 +188,9 @@ badges. Reasons: `docs/victory-wall/01-research.md` → Scope.
 - [ ] P1 · [ ] P2 · [ ] P3 · [ ] P4 · [ ] P5 — build by Uncle Bob from `SPEC.md`
 
 ## Open questions
-Closed in `SPEC.md` §2 (bookmark position, model, −2 s seek on the Wall
-only, reveal flag in memory, training sessions allowed, zero-win re-run
+Closed in `SPEC.md` §2 (bookmark position, model, clips of 3–120 s
+played from the hero video, the per-session feed, one clip at a time,
+text-only cards with no video, reveal flag in memory, training sessions allowed, zero-win re-run
 replaces). Still open: whether "like Analytics" = the Question Analysis
 pattern is what the user meant — confirmed with them at the P1 manual
 check.
