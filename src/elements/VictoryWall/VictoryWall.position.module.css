@@ -1,0 +1,85 @@
+.root {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem;
+  overflow-y: auto;
+}
+
+.empty {
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.statusBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.statusText {
+  margin: 0;
+}
+
+.statusSubtext {
+  margin: -0.25rem 0 0;
+}
+
+.noWinsTitle {
+  margin: 0;
+}
+
+.errorText {
+  margin: 0 0 0.5rem;
+}
+
+.generateButton,
+.againButton {
+  min-height: 24px;
+}
+
+.againButton {
+  flex-shrink: 0;
+}
+
+/* One centred column, like a social feed on a desktop. */
+.feed {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.title {
+  margin: 0;
+}
+
+.headerSide {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.count {
+  flex-shrink: 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

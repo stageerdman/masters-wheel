@@ -6,6 +6,7 @@ import { useSplitRail } from "@/lib/splitRail";
 import { CONTENT_KIND_META, CONTENT_KIND_ORDER, type VideoRecord } from "@/elements/PerformanceReview/PerformanceReview.data";
 import type { TranscriptGenerationState } from "@/lib/transcript/generate";
 import type { ScorecardCriterionDef } from "@/lib/settings";
+import type { VictoryWallControls } from "@/elements/VictoryWall/VictoryWall";
 import position from "./Detail.position.module.css";
 import styles from "./Detail.styles.module.css";
 
@@ -31,6 +32,8 @@ type DetailProps = {
   isGeneratingClientCard: boolean;
   onGenerateClientCard: () => void;
   clientCardError: string | null;
+  victoryWall: VictoryWallControls;
+  heroSrc: string | null;
 };
 
 export function Detail({
@@ -55,6 +58,8 @@ export function Detail({
   isGeneratingClientCard,
   onGenerateClientCard,
   clientCardError,
+  victoryWall,
+  heroSrc,
 }: DetailProps) {
   const {
     railRef,
@@ -100,6 +105,8 @@ export function Detail({
             isGeneratingClientCard={isGeneratingClientCard}
             onGenerateClientCard={onGenerateClientCard}
             clientCardError={clientCardError}
+            victoryWall={victoryWall}
+            heroSrc={heroSrc}
           />
         </div>
         {isSplit && bottomKind && (
@@ -133,6 +140,8 @@ export function Detail({
                 isGeneratingClientCard={isGeneratingClientCard}
                 onGenerateClientCard={onGenerateClientCard}
                 clientCardError={clientCardError}
+                victoryWall={victoryWall}
+                heroSrc={heroSrc}
               />
             </div>
           </>

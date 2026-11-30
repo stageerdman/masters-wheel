@@ -1,0 +1,87 @@
+.root {
+  background: var(--color-surface);
+}
+
+.statusText {
+  color: var(--color-text-muted);
+  font-size: var(--text-size-label);
+}
+
+.statusSubtext {
+  color: var(--color-text-muted);
+  font-size: var(--text-size-micro);
+}
+
+.errorText {
+  color: var(--color-rating-poor);
+  font-size: var(--text-size-label);
+}
+
+.noWinsTitle {
+  color: var(--color-text);
+  font-size: var(--text-size-body);
+  font-weight: 600;
+}
+
+.generateButton {
+  background: var(--color-accent);
+  color: var(--color-on-chip);
+  border: none;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  font-size: var(--text-size-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.generateButton:hover {
+  opacity: 0.9;
+}
+
+/* The quiet re-run: text-only, so it never competes with the wins. */
+.againButton {
+  background: transparent;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 0.25rem 0.75rem;
+  font-size: var(--text-size-micro);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.againButton:hover {
+  color: var(--color-text);
+}
+
+.generateButton:focus-visible,
+.againButton:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.title {
+  color: var(--color-text);
+  font-size: var(--text-size-heading);
+  font-weight: 600;
+}
+
+.count {
+  color: var(--color-text-muted);
+  font-size: var(--text-size-micro);
+}
+
+/* Wins land one by one, only right after a run and only for people who
+   haven't asked for reduced motion; otherwise everything is just there. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    animation: win-settle 600ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation-delay: calc(var(--i) * 90ms);
+  }
+
+  @keyframes win-settle {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+}

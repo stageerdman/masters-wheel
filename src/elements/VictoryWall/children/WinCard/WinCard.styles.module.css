@@ -1,0 +1,35 @@
+.root {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.media {
+  background: #000;
+  border-radius: 6px;
+}
+
+.media:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.type {
+  color: var(--color-bookmark-wins);
+  font-size: var(--text-size-micro);
+  font-weight: 600;
+}
+
+.time {
+  color: var(--color-text-muted);
+  font-size: var(--text-size-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+.quote {
+  color: var(--color-text);
+  font-size: var(--text-size-body);
+  font-weight: 600;
+}
+
+.why {
+  color: var(--color-text-muted);
+  font-size: var(--text-size-label);
+}

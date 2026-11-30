@@ -1,0 +1,43 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 1.5rem;
+}
+
+.media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 0 0;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.time {
+  flex-shrink: 0;
+}
+
+.quote {
+  margin: 0;
+}
+
+.why {
+  margin: 0;
+}

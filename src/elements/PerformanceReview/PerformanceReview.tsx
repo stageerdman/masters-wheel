@@ -70,6 +70,7 @@ export function PerformanceReview() {
     isGeneratingClientCard,
     onGenerateClientCard,
     clientCardError,
+    victoryWallControls,
     isVideoUploadOpen,
     openVideoUpload,
     closeVideoUpload,
@@ -180,6 +181,8 @@ export function PerformanceReview() {
             isGeneratingClientCard={isGeneratingClientCard}
             onGenerateClientCard={onGenerateClientCard}
             clientCardError={clientCardError}
+            victoryWall={victoryWallControls}
+            heroSrc={heroSrc}
           />
         </>
       ) : (
