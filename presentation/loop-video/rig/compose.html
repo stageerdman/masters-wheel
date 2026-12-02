@@ -161,7 +161,7 @@ function cursor(t) { // -> {x, y, clicks} or null
   if (t >= 11.2 && t < 13.8) {
     // starts below the cards (not on one: hover would flip it)
     const c = P("card0");
-    return { at: path(t, [[11.7, 1180, 830], [12.57, c[0] + 20, c[1] + 30]]), clicks: [12.7] };
+    return { at: path(t, [[11.4, 1180, 830], [11.97, c[0] + 20, c[1] + 30]]), clicks: [12.7] };
   }
   return null;
 }
