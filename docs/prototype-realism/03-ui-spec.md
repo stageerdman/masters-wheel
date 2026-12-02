@@ -73,7 +73,7 @@ simple: *the weak one has a way to practise it.* One drill per call, one persona
 | Row closed | nothing | |
 | Row open, rating 3 or 4 | nothing | |
 | Row open, rating 1 or 2, never practised | button | `Take it to training` |
-| Row open, rating 1 or 2, practised | one muted line above the button, then the button | `Practised · next step booked` (the drill's `doneNote`), button `Practise again` |
+| Row open, rating 1 or 2, practised | one muted line above the button, then the button | `Practised · next step booked` (the drill's `doneNote`), button `Take it to training` (one label, always) |
 | Scorecard generating (rows landing) | nothing, even in landed rows | (leaving mid-run would lose the run) |
 | No drill in data for this row | nothing | (data test makes this impossible; the guard keeps a bad edit silent, not broken) |
 
@@ -88,9 +88,9 @@ The rating pill **does not change** after practice: only real calls are scored (
 | 2 | **Training Room** (`#/training`) | Left list: the drill is at the top and selected ("Close drill — Marta Kovac"), because the hand-off made it the most recent session, which is the real app's own rule (sorted by `lastUpdatedAt`, opens on the first). Hero shows the objective: *Book the next step before the call ends.* The conversation shows the drill's lines, ending on Marta's: *"Honestly, the price is still the problem."* The reply box has focus, with its real placeholder `Reply to Marta Kovac…`. | lands < 500 ms |
 | 3 | **Viewer types, presses Enter** | Their line appears. Marta's real typing dots (`thinkingDot`) show for `min(2500, 600 + 25 × chars)` ms, then her reply. | ~1.5–2.5 s per reply |
 | 4 | **Second reply books it** | *"Fine. Thursday, 10 am. Send the invite."* The drill is marked practised (saved). Nothing else appears: her line is the result. | |
-| 5 | **Back on the call** (browser Back, or Main menu → Performance Review) | Opening the Close row shows `Practised · next step booked` and **Practise again**. The pill still says Poor. | |
+| 5 | **Back on the call** (browser Back) | Opening the Close row shows `Practised · next step booked` and **Take it to training**. The pill still says Poor. | |
 
-**Practise again** = the same hand-off: the drill's conversation resets to its opening lines.
+Pressing it again = the same hand-off: the drill's conversation resets to its opening lines.
 
 ## 6. What I removed, and why
 

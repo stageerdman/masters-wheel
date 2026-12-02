@@ -172,6 +172,8 @@ The wheel turns back to the exact moment you missed, and the same client is ther
 - **Coming back:** on Marta's call, the Close row **keeps its "Poor" rating** (only real calls count),
   and its open panel gains one micro line above the button: `Practised once · next step booked`. The button
   then reads `Practise again`. The score is honest; the practice is remembered.
+  *(Superseded: 03 §6 and the 04 review cut the result line, the link, the count and the second label.
+  The built version is in SPEC §7: `Practised · next step booked`, button still `Take it to training`.)*
 - **Feeling:** *"Let me have that one back."* Granted, with no setup. The client who said no is right
   there, and three lines later she says Thursday.
 - **Reduced motion:** Marta's line appears at 550 ms with no drift. The result line appears with no drift.

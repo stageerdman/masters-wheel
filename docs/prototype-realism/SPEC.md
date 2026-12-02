@@ -49,7 +49,7 @@ itself** (the wrapper imports the real module by absolute path):
 
 | Real module (import seen from) | Wrapper |
 |---|---|
-| `src/elements/Scorecard/Scorecard` (from `Detail` or wherever it is imported) | `runtime/realism/Scorecard.tsx` |
+| `src/elements/Scorecard/Scorecard` (from `src/elements/TextView/TextView.tsx`, the only importer) | `runtime/realism/Scorecard.tsx` |
 | `src/elements/Scorecard/children/ScorecardRow/ScorecardRow` (from `Scorecard.tsx` and the wrapper) | `runtime/realism/ScorecardRow.tsx` |
 | `src/elements/SpeakerTranscript/SpeakerTranscript` | `runtime/realism/SpeakerTranscript.tsx` |
 
@@ -59,7 +59,7 @@ Wrappers export the same name and props as the real element.
 
 In `src/lib/records/index.ts`, `heroStreamUrl` returns `` `http://127.0.0.1:${MEDIA_SERVER_PORT}/…` ``.
 Patch the body to `return window.__PROTO_MEDIA__(id, heroFileName);`, in the same loud-fail way as the
-existing `HARD_NAV` patch. `__PROTO_MEDIA__` (in `runtime/boot.ts` or `ai.ts`) maps the record id to a
+existing `HARD_NAV` patch. `__PROTO_MEDIA__` (in `runtime/boot.ts`) maps the record id to a
 **blob URL** made once from the inlined base64 MP4 (`URL.createObjectURL`, cached per id). Blob URLs
 seek properly; data URLs don't in every browser.
 
@@ -74,8 +74,8 @@ Videos are inlined as `window.PROTOTYPE_VIDEOS = { "<call.id>": "<base64>" }` in
 | Jump to a moment | click a transcript line, a timestamp chip or a win | +0 (works now) |
 | Generate Marta's scorecard | press Generate Scorecard, wait 9.1 s | +0 |
 | Find Marta's wins | press the Victory Wall's generate button, wait 3.4 s | +0 |
-| Practise a weak point | open the weak row, press Take it to training | **+1 new action, 1 click** |
-| Come back | browser Back, or Main menu → Performance Review | +0 |
+| Practise a weak point | 1 open the weak row · 2 press Take it to training · (lands with reply box focused) · 3 type · 4 Enter · 5 read the client · 6 type · 7 Enter → goal reached. **7 steps**; the new part is 1 click | **+1 new action** |
+| Come back | 1 browser Back · 2 open the row again | +0 |
 
 ## 3. Fake call video (one per call)
 
@@ -118,8 +118,8 @@ records summary needs to report `heroFileName = "hero.mp4"` (read how `heroFileN
 `src/lib/records`). With `heroSrc` set, `Hero` renders `MediaPlayer` and never shows "Upload video".
 
 If the test browser (Playwright Chromium) can't decode H.264 (`video.canPlayType('video/mp4; codecs="avc1.42E01E"') === ""`),
-playback assertions are skipped with a printed note; the duration check then runs on the file with
-ffprobe from `ffmpeg-static`'s sibling or by parsing the `mvhd` box. Real viewers' browsers (Chrome,
+playback assertions are skipped with a printed note. The duration check always reads the file's
+`mvhd` box (pure, no extra binary), so it runs either way. Real viewers' browsers (Chrome,
 Safari, Edge, Firefox) all play H.264.
 
 ### 3.5 Transcript follows the video (SpeakerTranscript wrapper)
@@ -155,7 +155,10 @@ Marta: `Reading the call · 38 min, 96 lines…`; total 9100 ms; first row visib
 
 ### 4.3 What the viewer sees (Scorecard wrapper)
 
-The wrapper reads `run = useScorecardRun()` from the store: `{ recordKey, steps, stepIndex, landed: string[], showSummary: boolean, result: { summary, items } } | null`.
+The wrapper reads `run = useScorecardRun()` from the store: `{ steps, stepIndex, landed: string[], showSummary: boolean, result: { summary, items } } | null`.
+
+**Run active = `isGenerating === true && run !== null`.** The real app only sets `isGenerating` for the
+record on screen, so if the viewer opens another call mid-run, that call's scorecard never shows Marta's steps.
 
 - **No run active** → render the real `Scorecard` with the given props.
 - **Run active, first generation (no saved scorecard):** render the *result* markup of the real
@@ -181,7 +184,9 @@ The wrapper reads `run = useScorecardRun()` from the store: `{ recordKey, steps,
 3. Scorecard: `store.startRun(call, steps)`; tick through the steps with `setTimeout`; resolve after the
    sum of `ms` with `formatScorecardReply(call.scorecard)`: the plain labeled-line text the real parser in
    `src/lib/scorecard/generate.ts` reads (`CRITERION:`, `RATING:`, `REASONING:`, `TIMESTAMPS:` blocks, then
-   `SUMMARY:`). The real app parses and saves it; then `store.endRun()`.
+   a line that is exactly `===`, then `SUMMARY:`). Without the `===` line (`splitOnSeparator`) the summary
+   parses as `""`. Each value is on one line (`extractLabel` reads one line). `TIMESTAMPS` is a comma list
+   of `MM:SS`. The real app parses and saves it; then `store.endRun()`.
 4. If the viewer leaves the call mid-run, the stub still resolves; whatever the real app does with a late
    result is fine. Reloading mid-run loses the run (the button is back). Nothing is half-saved.
 
@@ -205,10 +210,12 @@ the seeded data in their parsers' formats. Same rule: real copy, no red.
 
 ## 6. Training Room replies (`generate_roleplay_turn`)
 
-- Find the drill by the session's persona name (`args.persona.name`, or whatever the command receives;
-  one drill per client, so the name is unique).
-- Count the user turns so far in this drill run; reply `drill.replies[min(count − 1, last)]` (the last reply
-  repeats).
+- The command receives `{ message, persona, callAssumptions, adjustmentPhrase, resumeSessionId }`
+  (`src/lib/roleplay/index.ts`). Find the drill by `args.persona.name` (one drill per client, so the name
+  is unique).
+- Keep a per-drill counter in `store.ts`: +1 on each call with `message !== null` (ignore `message: null`,
+  the scene opener), reset to 0 by `takeToTraining`. Reply `drill.replies[min(count − 1, last)]` (the last
+  reply repeats).
 - Wait `replyPauseMs(text) = min(2500, 600 + 25 × text.length)` ms before resolving. The real typing dots
   show meanwhile.
 - When the reply sent is `drill.replies[drill.goalReply]`, call `store.markPractised(drillId)`.
@@ -227,11 +234,13 @@ exists for this row && no scorecard run is active`, a block right after it that 
   <button type="button" class="{Scorecard styles.generateButton}"
           aria-label="Take it to training: {criterionName} drill with {call.client}"
           onClick={() => takeToTraining(call, item)}>
-    {practised ? "Practise again" : "Take it to training"}
+    Take it to training
   </button>
 </div>
 ```
 
+- One label, always `Take it to training`, practised or not. Pressing it again is the same hand-off:
+  the drill's conversation resets to its opening lines.
 - Left edge aligned with the reasoning text; `margin-top: 0.75rem` above the button; panel's own bottom
   padding below. Intrinsic width.
 - **Finding the call for a row:** `drillForRow(calls, item)` in `steps.mjs` returns the call whose
@@ -248,7 +257,7 @@ exists for this row && no scorecard run is active`, a block right after it that 
 2. `navigate("#/training")` (runtime/router.ts). No delay.
 3. When the composer mounts, focus `input[placeholder^="Reply to"]` (poll by `requestAnimationFrame`,
    give up after 1 s). Its real placeholder reads `Reply to Marta Kovac…`.
-4. The reset run starts the reply count at 0 (§6).
+4. Reset this drill's reply counter in `store.ts` to 0 (§6).
 
 Landing target: under 500 ms on a laptop. No result line, no extra link: the goal reply is the ending
 (see 03 §6), and Back works.
@@ -491,7 +500,11 @@ Data (pure, from `dummy-data.js` + `steps.mjs`):
 3. Every `at`, every win `at`, every question `at` and every `[MM:SS]` in reasoning equals a transcript line's second.
 4. Every win `quote` is a substring of the line at its `at`; running the real `parseVictoryWallReply` on
    `formatWinsReply(...)` returns every win.
-5. Running the real scorecard parser on `formatScorecardReply(...)` gives back the same items and summary.
+5. `formatScorecardReply` output follows the parser's rules: single-line `CRITERION:` / `RATING:` /
+   `REASONING:` / `TIMESTAMPS:` blocks, a `===` line, then `SUMMARY:`. The test also reads
+   `src/lib/scorecard/generate.ts` as text and checks `"==="` and the four labels are still there
+   (`parseScorecardReply` isn't exported and uses `@/` imports, so `node --test` can't call it; `src/`
+   stays untouched). The real parse is proved by click-through test 14 (rows **and** summary appear).
 6. Line counts within ±10 % of §9; no gap over 90 s; last line ≤ `durationSec − 3`.
 7. `scorecardSteps` for Marta = the table in §4.2, total 9100 ms.
 8. `drillForRow` is unique for every weak row.
@@ -508,7 +521,8 @@ Click-through (extend `prototype.test.mjs`, laptop and phone):
     present by ~3.5 s, Close last, summary at ~9.1 s; no element with the error class anywhere.
 15. Open the Close row → **Take it to training** → `#/training`, drill "Close drill — Marta Kovac" selected,
     reply input focused. Type, get two replies, the second is "Fine. Thursday, 10 am. Send the invite."
-16. Back to the call, open Close: `Practised · next step booked` and **Practise again**; pill still Poor.
+16. Browser Back to the call, open Close: `Practised · next step booked` above **Take it to training**;
+    pill still Poor.
 17. Open a Great row: no button. Reload: the scorecard is still there, nothing animates.
 
 ## 11. Out of scope (and why)

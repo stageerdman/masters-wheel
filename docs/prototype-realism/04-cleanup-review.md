@@ -84,3 +84,11 @@ target), and "Take it to training" lives in exactly one place. What's left:
 3. C1–C8: spec claims that don't match the code. C1, C2 and C4 would break the build or the demo.
 
 Jony owns the edits (§5, §6). Once SPEC.md has them, I re-check and sign.
+
+## Integration (Columbo, captain)
+
+All edits above are applied in `SPEC.md` and `03-ui-spec.md`: C1–C8 (each checked against `src/` first:
+`splitOnSeparator` needs `===`; `TextView.tsx` is the only `Scorecard` importer; `generate_roleplay_turn`
+receives `{ message, persona, callAssumptions, adjustmentPhrase, resumeSessionId }`), D2 (one label,
+`Practise again` gone everywhere) and D3 (Back is the only return path). The flows are unchanged, so
+this closes the review: **SPEC.md is ready to build.**
