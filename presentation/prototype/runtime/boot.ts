@@ -6,6 +6,17 @@ import { buildSeed } from "./seed";
 const w = window as any;
 w.__VFS_SEED__ = buildSeed(w.PROTOTYPE_DATA ?? {});
 
+// First visit: a call opens on its Scorecard (the categories), the view the
+// prototype is mostly shown for. The viewer's own choice is kept after that.
+try {
+  const KEY = "performance-review-detail-split";
+  if (!localStorage.getItem(KEY)) {
+    localStorage.setItem(KEY, JSON.stringify({ linePx: null, bottomKind: null, activeTop: "scorecard" }));
+  }
+} catch {
+  /* storage blocked (some file:// setups): the app falls back to its default */
+}
+
 if (typeof crypto !== "undefined" && !crypto.randomUUID) {
   (crypto as any).randomUUID = () =>
     "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>

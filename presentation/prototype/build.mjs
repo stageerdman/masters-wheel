@@ -47,6 +47,14 @@ const prototypePlugin = {
       if (!text.includes(HARD_NAV)) throw new Error(`AppHeader.script.ts no longer contains ${HARD_NAV}; update build.mjs`);
       return { contents: text.replace(HARD_NAV, "window.__PROTO_NAV__(href)"), loader: "ts" };
     });
+    // Same fix as the capture rig (loop-video/rig/lib.mjs): ActionIsland.tsx never
+    // applies its own .button class, so the SC / ⚔ / ✓ buttons get browser chrome.
+    // Add it here; once the app applies it itself this does nothing.
+    build.onLoad({ filter: /ActionIsland[\\/]ActionIsland\.tsx$/ }, async (args) => {
+      const text = await readFile(args.path, "utf8");
+      const fixed = text.includes("styles.button}") ? text : text.replaceAll("${position.button}", "${styles.button} ${position.button}");
+      return { contents: fixed, loader: "tsx" };
+    });
   },
 };
 
@@ -91,7 +99,8 @@ ${safe(data.trim())}
 <style>
 @font-face{font-family:"Geist";src:url(${font}) format("woff2");font-weight:100 900;font-style:normal;font-display:block}
 :root{--font-geist-sans:"Geist";--font-geist-mono:"Geist Mono"}
-</style>
+/* React's mount node: invisible to layout, so the app's own body flex rules apply as in Next. */
+#app{display:contents}</style>
 <style>
 ${safe(css)}
 </style>

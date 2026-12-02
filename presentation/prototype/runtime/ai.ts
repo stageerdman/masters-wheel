@@ -65,5 +65,19 @@ Object.assign(handlers, {
   generate_session_adjustment: async ({ persona: p }: any) => ({ phrase: "Ask for the date sooner.", persona: p }),
   generate_insight: async () => "You named her cost before the price. Next: ask for the date in the same breath.",
   run_claude_once: () => Promise.reject(UNAVAILABLE),
-  storage_overview: () => Promise.reject(UNAVAILABLE),
+  // No cloud storage in the prototype: videos stay "on this Mac".
+  storage_overview: async () => ({
+    mode: "backup",
+    connected: false,
+    account: null,
+    disconnecting: false,
+    online: true,
+    signedIn: false,
+    signInPending: false,
+    revoked: false,
+    cloudFull: false,
+    uploadBytesLeft: 0,
+    pending: { toCloud: 0, toCloudBytes: 0, toMac: 0, toMacBytes: 0, freeBytes: 50e9, enoughRoom: true, shortBytes: 0 },
+    videos: [],
+  }),
 });
