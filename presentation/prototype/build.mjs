@@ -1,4 +1,5 @@
-// Builds presentation/prototype/masters-wheel-prototype.html: the real
+// Builds presentation/site/try/masters-wheel-prototype.html (inside the
+// presentation site, so its "Try it yourself" link always loads): the real
 // app's React elements, CSS modules and tokens bundled with esbuild into
 // one self-contained file that opens straight from disk.
 //
@@ -14,7 +15,7 @@ import * as esbuild from "esbuild";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
-const OUT = path.join(HERE, "masters-wheel-prototype.html");
+const OUT = path.join(ROOT, "presentation/site/try/masters-wheel-prototype.html");
 const RUNTIME = path.join(HERE, "runtime");
 
 const PUBLIC_IMAGES = {

@@ -15,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, "../..");
 const BASE = process.env.BASE || "http://localhost:3599";
-const FILE = pathToFileURL(path.join(here, "masters-wheel-prototype.html")).href;
+const FILE = pathToFileURL(path.join(here, "../site/try/masters-wheel-prototype.html")).href;
 const OUT = path.join(here, ".compare");
 fs.mkdirSync(OUT, { recursive: true });
 

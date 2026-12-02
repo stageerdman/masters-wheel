@@ -55,6 +55,20 @@
   .js .feat { opacity: 0; transform: translateY(24px); transition: opacity 1s cubic-bezier(0.2, 0, 0, 1), transform 1s cubic-bezier(0.2, 0, 0, 1); }
   .js .feat.in { opacity: 1; transform: none; }
 
+  /* The ending: hand the visitor the app itself. */
+  .try { text-align: center; padding: 0 24px; margin: clamp(24px, 4vh, 48px) 0 clamp(96px, 16vh, 176px); }
+  .try h2 { margin: 0; font-weight: 600; font-size: clamp(40px, 5.6vw, 80px); line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; }
+  .try p { margin: clamp(18px, 2.6vh, 28px) auto 0; max-width: 28em; font-size: clamp(17px, 1.6vw, 22px); line-height: 1.42; letter-spacing: -0.01em; color: var(--muted); text-wrap: pretty; }
+  .cta { display: inline-flex; align-items: center; gap: 10px; margin-top: clamp(32px, 5vh, 48px); padding: 17px 32px; border-radius: 999px;
+         background: var(--cream); color: #000; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; text-decoration: none;
+         transition: transform .2s cubic-bezier(0.2, 0, 0, 1), background-color .2s; }
+  .cta:hover { background: #ddd1b4; transform: translateY(-1px); }
+  .cta:active { transform: none; }
+  .cta:focus-visible { outline: 2px solid var(--cream); outline-offset: 4px; }
+  .cta span { transition: transform .2s cubic-bezier(0.2, 0, 0, 1); }
+  .cta:hover span { transform: translateX(3px); }
+  .try small { display: block; margin-top: 16px; font-size: 14px; color: rgba(245,245,247,.42); }
+
   footer { margin: 28px 0 40px; font-size: 13px; color: rgba(245,245,247,.38); text-align: center; padding: 0 24px; }
 
   @keyframes rise { to { opacity: 1; transform: none; } }
@@ -119,6 +133,13 @@
       <img src="features/core_04_coach_2x.png" width="720" height="576" loading="lazy" decoding="async"
            alt="The seller asks “Am I ready for Zdenek?”. The coach has read the training session Close drill — Peter Ondrus, and answers “Ask for the date before he asks for a discount.”">
     </article>
+  </section>
+
+  <section class="try" aria-labelledby="try-title">
+    <h2 id="try-title">Now it’s your turn.</h2>
+    <p>The real app, on made-up calls. Open a call, find the miss, then rehearse it with the same client.</p>
+    <a class="cta" href="try/masters-wheel-prototype.html" target="_blank" rel="noopener">Try it yourself <span aria-hidden="true">→</span></a>
+    <small>Opens in your browser. Nothing to install.</small>
   </section>
 
   <footer>Close-rate figures in the film and above are illustrative.</footer>

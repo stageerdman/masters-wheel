@@ -1,5 +1,6 @@
 // Static server for the presentation site. Serves presentation/site/ and
-// the loop video at /loop.mov (core-feature visuals sit in site/features/), with byte ranges (Safari needs them to play video).
+// the loop video at /loop.mov (core-feature visuals sit in site/features/, the clickable
+// prototype in site/try/), with byte ranges (Safari needs them to play video).
 // Run: npm run site  (reads PORT, default 3599)
 import http from "node:http";
 import fs from "node:fs";
@@ -45,5 +46,5 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 
-const port = Number(process.env.PORT) || 3599;
-server.listen(port, () => console.log(`Presentation site: http://localhost:${port}`));
+const port = Number(process.env.PORT ?? 3599); // PORT=0 picks a free port (used by the tests)
+server.listen(port, () => console.log(`Presentation site: http://localhost:${server.address().port}`));

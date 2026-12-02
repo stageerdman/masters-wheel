@@ -6,7 +6,7 @@ import fs from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const file = pathToFileURL(path.join(here, "masters-wheel-prototype.html")).href;
+const file = pathToFileURL(path.join(here, "../site/try/masters-wheel-prototype.html")).href;
 const shots = path.join(here, ".shots");
 fs.mkdirSync(shots, { recursive: true });
 const hash = process.argv[2] || "";

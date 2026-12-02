@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const FILE = path.join(here, "masters-wheel-prototype.html");
+const FILE = path.join(here, "../site/try/masters-wheel-prototype.html");
 const URL = pathToFileURL(FILE).href;
 const SHOTS = path.join(here, ".shots");
 fs.mkdirSync(SHOTS, { recursive: true });
