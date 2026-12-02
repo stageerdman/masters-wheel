@@ -3,6 +3,7 @@
 // app (its own layout tree and route pages from src/app).
 import "./boot";
 import "../../loop-video/rig/tauri-mock.js";
+import "./persist";
 import "./ai";
 import "@/app/globals.css";
 import { createRoot } from "react-dom/client";

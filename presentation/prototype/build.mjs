@@ -43,6 +43,7 @@ const HERO_URL = "return `http://127.0.0.1:${MEDIA_SERVER_PORT}/${encodeURICompo
 // the real element, so imports from the wrapper resolve normally.
 const REALISM = path.join(RUNTIME, "realism");
 const WRAPPERS = [
+  { filter: /(^|\/)Scorecard\/Scorecard$/, wrapper: path.join(REALISM, "Scorecard.tsx") },
   { filter: /(^|\/)SpeakerTranscript\/SpeakerTranscript$/, wrapper: path.join(REALISM, "SpeakerTranscript.tsx") },
 ];
 

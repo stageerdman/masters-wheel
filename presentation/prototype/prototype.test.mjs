@@ -84,17 +84,24 @@ test("call list, scorecard categories and Victory Wall", async (t) => {
   ]) {
     await page.getByText(title, { exact: true }).first().waitFor();
   }
+  // Marta's call is live (SPEC §4): generate its scorecard and watch the steps.
   await page.getByText("Marta Kovac — Discovery call", { exact: true }).first().click();
+  await page.getByRole("button", { name: "Generate Scorecard", exact: true }).click();
+  await page.getByRole("status").getByText("Reading the call · 38 min, 96 lines…").waitFor();
+  await page.getByText("Opening", { exact: true }).first().waitFor({ timeout: 5000 });
+  await shot(page, "02a_scorecard-generating");
   for (const c of ["Opening", "Discovery", "Value", "Objection handling", "Close"]) {
-    await page.getByText(c, { exact: true }).first().waitFor();
+    await page.getByText(c, { exact: true }).first().waitFor({ timeout: 15000 });
   }
+  await page.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
   await page.getByText("Close", { exact: true }).last().click();
-  await page.getByText("The call ended without a booked next step.").waitFor();
+  await page.getByText("the call ended without a booked next step.", { exact: false }).waitFor();
   await page.waitForTimeout(500);
   await shot(page, "02_scorecard");
 
   await page.getByRole("button", { name: "Victory Wall" }).click();
-  await page.getByText("How is the team settling into the new office?").first().waitFor();
+  await page.getByRole("button", { name: "Find my wins" }).click();
+  await page.getByText("How is the team settling into the new office?").first().waitFor({ timeout: 10000 });
   await page.waitForTimeout(500);
   await shot(page, "03_victory-wall");
 
@@ -161,7 +168,7 @@ test("Coach chat: history opens and a new message gets a streamed reply", async 
 test("phone: opens and the call detail works at 390x844", async (t) => {
   const page = await open(t, "/performance-review", { width: 390, height: 844 }, { isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
   await page.getByText("Marta Kovac — Discovery call", { exact: true }).first().waitFor();
-  await page.getByText("Objection handling", { exact: true }).first().waitFor();
+  await page.getByRole("button", { name: "Generate Scorecard" }).first().waitFor();
   await shot(page, "09_phone-performance-review");
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   assert.ok(width <= 1300, `page fits the desktop layout width (got ${width})`);

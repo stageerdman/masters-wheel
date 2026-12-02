@@ -2,12 +2,76 @@
 // on-disk format, as { path: text } for the Tauri mock's in-memory file
 // system. Same layout as presentation/loop-video/rig/fixtures.mjs.
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { weakItem } from "./realism/steps.mjs";
 
 const ROOT = "Master's Wheel";
 const FOLDER = "Sales";
-const SPACE = `${ROOT}/${FOLDER}`;
+export const SPACE = `${ROOT}/${FOLDER}`;
 const NOW = "2026-12-02T09:00:00.000Z";
 const j = (o: unknown) => JSON.stringify(o, null, 2);
+
+export function recordId(call: any): string {
+  return `${call.date} ${call.title}`;
+}
+
+export function drillPath(call: any): string {
+  return `${SPACE}/training/drill-${call.id}/session.json`;
+}
+
+// §7.3: a call's drill as a live chatRoleplay session at its opening
+// lines, or null when the call has no weak row with a drill. `idPrefix`
+// makes turn ids fresh for each hand-off (§7.2).
+export function drillSession(call: any, criteria: any[], lastUpdatedAt: string, idPrefix: string): any {
+  const item = weakItem(call);
+  const drill = item?.drill;
+  if (!drill) return null;
+  const criterionName = criteria.find((c) => c.id === item.criterion)?.name ?? item.criterion;
+  const name = `${criterionName} drill — ${call.client}`;
+  return {
+    toolType: "chatRoleplay",
+    name,
+    status: "open",
+    lastUpdatedAt,
+    notes: "",
+    clips: [],
+    learning: null,
+    frameDrills: null,
+    roleplay: {
+      phase: "live",
+      setupThread: [],
+      setupSessionId: null,
+      scenarioTitle: name,
+      scenarioMeta: `From ${call.title}`,
+      trainingObjective: drill.objective ?? "",
+      difficulty: "medium",
+      persona: {
+        name: call.client,
+        background: "",
+        responseLength: "short",
+        emotionalOpenness: "guarded",
+        languageStyle: "",
+        limitingBeliefs: [],
+        sourceRecordId: recordId(call),
+      },
+      lockedAssumptions: [],
+      rounds: [
+        {
+          id: "r1",
+          roundNumber: 1,
+          turns: (drill.lines ?? []).map(([speaker, text]: [string, string], i: number) => ({
+            id: `${idPrefix}${i}`,
+            speaker,
+            text,
+          })),
+          adjustmentPhrase: null,
+          report: null,
+          claudeSessionId: "proto-roleplay",
+        },
+      ],
+      finalReport: null,
+    },
+  };
+}
 
 function clock(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -40,7 +104,7 @@ export function buildSeed(data: any): Record<string, string> {
   });
 
   for (const call of data.calls ?? []) {
-    const dir = `${SPACE}/records/${call.date} ${call.title}`;
+    const dir = `${SPACE}/records/${recordId(call)}`;
     const state = call.state ?? null;
     vfs[`${dir}/meta.json`] = j({
       title: call.title,
@@ -57,7 +121,9 @@ export function buildSeed(data: any): Record<string, string> {
     // SPEC §3.4: an empty placeholder, so records report heroFileName
     // "hero.mp4" and the player loads the inlined video (boot.ts).
     vfs[`${dir}/hero.mp4`] = "";
-    if (call.scorecard) {
+    // §4.1, §5: live calls start without a scorecard and wins, so the
+    // viewer can watch them being generated.
+    if (call.scorecard && !call.live) {
       vfs[`${dir}/scorecard.json`] = j({
         generatedAt: NOW,
         summary: call.scorecard.summary ?? "",
@@ -69,7 +135,7 @@ export function buildSeed(data: any): Record<string, string> {
         })),
       });
     }
-    if (call.victoryWall) {
+    if (call.victoryWall && !call.live) {
       vfs[`${dir}/victory_wall.json`] = j({
         generatedAt: NOW,
         wins: call.victoryWall.map((w: any, i: number) => ({
@@ -94,50 +160,16 @@ export function buildSeed(data: any): Record<string, string> {
     }
   }
 
-  const drill = data.drill;
-  if (drill) {
-    const persona = {
-      name: drill.persona,
-      background: "",
-      responseLength: "short",
-      emotionalOpenness: "guarded",
-      languageStyle: "",
-      limitingBeliefs: [],
-      sourceRecordId: null,
-    };
-    vfs[`${SPACE}/training/close-drill/session.json`] = j({
-      toolType: "chatRoleplay",
-      name: drill.name,
-      status: "open",
-      lastUpdatedAt: NOW,
-      notes: "",
-      clips: [],
-      learning: null,
-      frameDrills: null,
-      roleplay: {
-        phase: "live",
-        setupThread: [],
-        setupSessionId: null,
-        scenarioTitle: drill.name,
-        scenarioMeta: drill.from ?? "",
-        trainingObjective: drill.objective ?? "",
-        difficulty: "medium",
-        persona,
-        lockedAssumptions: [],
-        rounds: [
-          {
-            id: "r1",
-            roundNumber: 1,
-            turns: (drill.lines ?? []).map(([speaker, text]: [string, string], i: number) => ({ id: `t${i}`, speaker, text })),
-            adjustmentPhrase: null,
-            report: null,
-            claudeSessionId: "proto-roleplay",
-          },
-        ],
-        finalReport: null,
-      },
-    });
+  // §7.3: one drill per call, newest (Marta's) first, a day apart going back.
+  let drills = 0;
+  for (const call of data.calls ?? []) {
+    const updated = new Date(Date.parse(NOW) - drills * 86400000).toISOString();
+    const session = drillSession(call, data.criteria ?? [], updated, "t");
+    if (!session) continue;
+    vfs[drillPath(call)] = j(session);
+    drills++;
   }
+  const coachDrill = (data.calls ?? []).find((c: any) => c.id === "marta-discovery" && weakItem(c)?.drill);
 
   const coach = data.coach;
   if (coach) {
@@ -160,7 +192,9 @@ export function buildSeed(data: any): Record<string, string> {
         agentId: "coach",
         claudeSessionIds: {},
         contextUsage: {},
-        tags: drill ? [{ resourceKind: "trainingSession", resourceId: "close-drill", state: "active" }] : [],
+        tags: coachDrill
+          ? [{ resourceKind: "trainingSession", resourceId: `drill-${coachDrill.id}`, state: "active" }]
+          : [],
         messages: chat.messages.map(([role, text]: [string, string], k: number) => ({
           id: `${id}m${k}`,
           role,
