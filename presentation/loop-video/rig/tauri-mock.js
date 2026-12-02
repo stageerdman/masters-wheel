@@ -7,6 +7,7 @@
   const files = new Map(); // path -> string
   const dirs = new Set([""]);
   const log = (window.__MOCK_LOG__ = []);
+  const listeners = {}; // event name -> [{ id, handler }]
 
   function norm(p) {
     let s = String(p || "");
@@ -134,7 +135,11 @@
     "plugin:path|dirname": ({ path }) => String(path).split("/").slice(0, -1).join("/"),
     "plugin:path|extname": ({ path }) => String(path).split(".").pop(),
     "plugin:path|resolve": ({ paths }) => paths.join("/"),
-    "plugin:event|listen": () => Math.floor(Math.random() * 1e9),
+    "plugin:event|listen": ({ event, handler }) => {
+      const id = Math.floor(Math.random() * 1e9);
+      (listeners[event] ||= []).push({ id, handler });
+      return id;
+    },
     "plugin:event|unlisten": () => null,
     "plugin:event|emit": () => null,
     "plugin:webview|get_all_webviews": () => [{ windowLabel: "main", label: "main" }],
@@ -147,6 +152,12 @@
   // Shots override or add commands at runtime (e.g. a canned AI reply).
   window.__MOCK_HANDLERS__ = handlers;
   window.__VFS__ = { files, dirs, put };
+  // Shots fire app events (e.g. transcription progress) with __EMIT__.
+  window.__EMIT__ = (event, payload) => {
+    for (const l of listeners[event] || []) {
+      window.__TAURI_INTERNALS__.runCallback(l.handler, { event, id: l.id, payload });
+    }
+  };
 
   let cbId = 1;
   const callbacks = new Map();
