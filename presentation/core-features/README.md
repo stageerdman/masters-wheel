@@ -6,6 +6,10 @@ Every element is the **real app DOM**. The app runs with seeded, made-up data
 CSS-module classes and tokens onto a black 720 × 576 stage. The stage is shot at
 2x, so each PNG is 1440 × 1152. None of them is a full-app screenshot.
 
+The PNGs live in `presentation/site/features/` (the rig writes them there), so the
+presentation page finds them however it is opened. `presentation/site/site.test.mjs`
+(part of `npm test`) checks that each one exists and that the page points to it.
+
 | File | Feature | What it shows |
 |---|---|---|
 | `core_01_find-the-miss_2x.png` | 1 · Find the miss | Real ScorecardRows: Value and Objection handling dimmed, Close **Poor** at **38:10** with its reasoning line. Red bloom behind the timestamp. The pane bleeds off the top and right. |

@@ -9,7 +9,8 @@ import { done } from "../../loop-video/rig/lib.mjs";
 import { STATES } from "./states.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const OUT = path.join(here, "..");
+// The PNGs live inside the site so the page works from any static server (or as a file).
+const OUT = path.join(here, "../../site/features");
 const W = 720;
 const H = 576;
 const ZOOM = 1.2;

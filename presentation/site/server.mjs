@@ -1,5 +1,5 @@
 // Static server for the presentation site. Serves presentation/site/ and
-// the loop video at /loop.mov and the core-feature visuals at /features/, with byte ranges (Safari needs them to play video).
+// the loop video at /loop.mov (core-feature visuals sit in site/features/), with byte ranges (Safari needs them to play video).
 // Run: npm run site  (reads PORT, default 3599)
 import http from "node:http";
 import fs from "node:fs";
@@ -13,13 +13,8 @@ const routes = {
 };
 const types = { ".html": "text/html; charset=utf-8", ".png": "image/png", ".woff2": "font/woff2", ".mov": "video/quicktime" };
 
-// The core-feature visuals live with their render rig in presentation/core-features/.
-const featureDir = path.join(here, "../core-features");
-
 function resolve(urlPath) {
   if (routes[urlPath]) return routes[urlPath];
-  const feature = /^\/features\/(core_0\d_[a-z-]+_2x\.png)$/.exec(urlPath);
-  if (feature) return path.join(featureDir, feature[1]);
   const file = path.normalize(path.join(here, urlPath === "/" ? "index.html" : urlPath));
   return file.startsWith(here + path.sep) ? file : null;
 }
