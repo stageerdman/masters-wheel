@@ -45,7 +45,14 @@ Status: **done** (`docs/core-features/04-copy.md`).
   night look as the page and the film.
 - Checks: the page loads with no missing files, the copy matches
   `04-copy.md` word for word, and it reads well on a 13" laptop and a phone.
-Status: **planned**.
+Status: **done**. Under the film: the heading *Find it. Rehearse it.
+Prove it. Be ready.*, then one row per angle (name, one-liner,
+description, visual). Each visual sits on the side its pane bleeds to,
+so the rows alternate. They stack on a phone. The server serves the PNGs from
+`presentation/core-features/` at `/features/`. `node presentation/site/check.mjs`
+(with the site running) checks every request and saves laptop and phone shots
+to `presentation/site/debug/`.
 
 ## Live status
 - 2026-12-02: phases 1–4 done. Copy in `docs/core-features/04-copy.md`.
+- 2026-12-02: phase 5 done. The section is live on `npm run site`.
