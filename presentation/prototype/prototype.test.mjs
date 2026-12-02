@@ -80,7 +80,7 @@ test("call list, scorecard categories and Victory Wall", async (t) => {
     "Northwind Logistics — Demo",
     "Elena Varga — Renewal",
     "Tomas Hruby — Pricing call",
-    "Brightline Studio — Discovery",
+    "Pinewick Studio — Discovery",
   ]) {
     await page.getByText(title, { exact: true }).first().waitFor();
   }
@@ -107,6 +107,26 @@ test("call list, scorecard categories and Victory Wall", async (t) => {
   // Another call, then back to the main menu through the header logo.
   await page.getByText("Jonas Weber — Intro call", { exact: true }).first().click();
   await page.getByText("Thanks for joining today, Jonas.").first().waitFor();
+});
+
+// Realism test 13 (docs/prototype-realism/SPEC.md §3): every call plays its fake video.
+test("realism 13: Marta's call shows its video, never Upload video", async (t) => {
+  const page = await open(t, "/performance-review");
+  await page.getByText("Marta Kovac — Discovery call", { exact: true }).first().click();
+  const video = page.locator("video");
+  await video.first().waitFor({ state: "attached" });
+  assert.equal(await page.getByText("Upload video").count(), 0, "no Upload video");
+  assert.match(await video.first().getAttribute("src"), /^blob:/);
+  const h264 = await page.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"'));
+  if (!h264) {
+    t.diagnostic("this Chromium can't decode H.264: playback checks skipped");
+    return;
+  }
+  const duration = await video.first().evaluate(
+    (v) => new Promise((resolve) => (v.readyState >= 1 ? resolve(v.duration) : v.addEventListener("loadedmetadata", () => resolve(v.duration))))
+  );
+  assert.ok(Math.abs(duration - 2298) <= 1, `video is 38:18 long (got ${duration})`);
+  await shot(page, "13_video");
 });
 
 test("Second chance: the drill answers back in the Training Room", async (t) => {

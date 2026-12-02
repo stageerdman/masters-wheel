@@ -54,6 +54,9 @@ export function buildSeed(data: any): Record<string, string> {
       openCount: 1,
     });
     vfs[`${dir}/transcript.md`] = transcriptMd(call.transcript ?? [[3, "You", "Thanks for joining today."]]);
+    // SPEC §3.4: an empty placeholder, so records report heroFileName
+    // "hero.mp4" and the player loads the inlined video (boot.ts).
+    vfs[`${dir}/hero.mp4`] = "";
     if (call.scorecard) {
       vfs[`${dir}/scorecard.json`] = j({
         generatedAt: NOW,
