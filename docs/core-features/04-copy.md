@@ -13,14 +13,14 @@ One core feature, the practice loop, told as four angles in loop order: **finds 
 Add a recorded call and the Scorecard grades it row by row. Click a weak row's timestamp and you're watching the exact moment it slipped.
 
 ## 2. Same client. Second chance.
-**Get the moment back. Say it right this time.**
+**Get the moment back. Say it right.**
 
 An AI client, built from the transcript of your real call, pushes back the way they did. Rehearse the part that slipped until it comes out right, with no money on the line.
 
 ## 3. Only real calls count
 **Numbers that never flatter you.**
 
-Your close rate counts only the calls you marked closed or lost, with the count beside the percentage. Practice rounds are left out, so you see whether it's really working.
+Your close rate counts only the calls you marked closed or lost. Practice rounds are left out, so you see whether it's really working.
 
 ## 4. A coach who's heard every call
 **Walk into the next call ready.**
@@ -35,7 +35,7 @@ Ask the coach if you're ready for your next call. With your OK it reads your pas
 - **True today.**
   - #1: the Scorecard's timestamps jump to the moment in the video.
   - #2: `roleplay.rs` grounds the AI client's persona in a real call's transcript. The copy avoids "one click" because the Scorecard → roleplay hand-off isn't one click yet.
-  - #3: `realCloseRate` counts only calls marked closed or failed and leaves training sessions out. No before/after number is promised.
+  - #3: `realCloseRate` counts only calls marked closed or failed and leaves training sessions out. The app shows only the percentage (`formatRate` returns "NN%"), so the copy doesn't promise a count beside it, and no before/after number is promised.
   - #4: the coach reads calls and training sessions through its MCP tools, and reading a call's content asks for permission, hence "with your OK".
 - **No day named on #3** (the film runs Tue → Wed → Fri → Thu).
 - **If the stage needs three:** fold #4 into #3's description ("…then ask the coach if you're ready for the next one.") and drop its block.
