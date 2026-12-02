@@ -30,4 +30,4 @@ Author: Eraser (Magic UX). Built from `01-research.md` (Columbo) and `02-wow-mom
 - **One click means one click.** #2 may only show Poor row → roleplay as one click if the app does it in one.
 - **#3 shows today's real close rate.** A before/after only if the app can produce it.
 - **#4 must quote a real call or round on stage**, or say it can't. Never a confident yes it can't back.
-- **Timeline:** the angles run Tue → Wed → Fri → Thu. Fine for the loop, but if a slide names days, don't put Friday's proof before Thursday's call.
+- **Timeline:** the angles run Tue → Wed → Fri → Thu. Keep the order (it matches the film), but don't name a day on #3: call it "the weekly look back", so Friday's proof never appears before Thursday's call.
