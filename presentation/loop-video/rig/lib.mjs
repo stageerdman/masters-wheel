@@ -16,6 +16,15 @@ const HIDE_DEV_CSS = `
   nextjs-portal, [data-nextjs-toast], [data-next-badge-root] { display: none !important; }
   :root { --construction-outlines: 0 !important; }
   * { caret-color: transparent; }
+  ::-webkit-scrollbar { display: none; }
+  * { scrollbar-width: none; }
+  /* ActionIsland.tsx never applies its own .button class (app bug), so the
+     browser's default grey button chrome shows behind SC / ⚔ / ✓. Apply the
+     style ActionIsland.styles.module.css defines for .button. */
+  [class*="ActionIsland-styles-module"][class*="Button"] {
+    background: transparent !important; border: none !important;
+    font-size: var(--text-size-heading) !important; font-weight: 700 !important; line-height: 1 !important;
+  }
 `;
 
 let browser;
@@ -27,11 +36,12 @@ export async function launch() {
 export async function openStage(stage, route = "/", opts = {}) {
   const b = await launch();
   const context = await b.newContext({
-    viewport: { width: opts.w ?? 1440, height: opts.h ?? 810 },
-    deviceScaleFactor: opts.scale ?? 2,
+    // v2 (STORYBOARD §3): night mode, 1280x720 CSS at 3x = a 3840x2160 still.
+    viewport: { width: opts.w ?? 1280, height: opts.h ?? 720 },
+    deviceScaleFactor: opts.scale ?? 3,
     locale: "en-US",
     timezoneId: "Europe/Prague",
-    colorScheme: "light",
+    colorScheme: "dark",
   });
   const seed = opts.vfs ?? buildVfs(stage);
   await context.addInitScript(`window.__VFS_SEED__ = ${JSON.stringify(seed)};`);
@@ -57,6 +67,29 @@ export async function shot(page, name) {
   await page.screenshot({ path: file });
   console.log("shot", file);
   return file;
+}
+
+// Element boxes (CSS px of the 1280x720 viewport) for the compositor's
+// cursor and zoom targets, collected into build/boxes.json.
+const BOXES = path.join(here, "..", "build", "boxes.json");
+export async function box(page, name, locator) {
+  const b = await locator.boundingBox();
+  const all = fs.existsSync(BOXES) ? JSON.parse(fs.readFileSync(BOXES, "utf8")) : {};
+  all[name] = b && { x: b.x, y: b.y, w: b.width, h: b.height, cx: b.x + b.width / 2, cy: b.y + b.height / 2 };
+  fs.writeFileSync(BOXES, JSON.stringify(all, null, 1));
+  console.log("box", name, all[name]);
+  return all[name];
+}
+
+// Freeze every running CSS animation/transition at `ms` (deterministic
+// frames of the app's own motion).
+export async function seekAnimations(page, ms) {
+  await page.evaluate((ms) => {
+    for (const a of document.getAnimations()) {
+      a.pause();
+      a.currentTime = ms;
+    }
+  }, ms);
 }
 
 export async function mockLog(page) {
