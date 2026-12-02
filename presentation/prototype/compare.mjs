@@ -97,6 +97,14 @@ const VIEWPORTS = [
 async function capture(browser, kind, screen, vp) {
   const context = await browser.newContext({ viewport: vp.viewport, ...vp.extra, locale: "en-US", timezoneId: "Europe/Prague" });
   if (kind === "app") await context.addInitScript(ENV_JS);
+  // The real app is a Mac desktop app with no phone layout; the prototype shows
+  // that desktop layout scaled to fit a phone (meta viewport width=1280). Give
+  // the app the same viewport so the phone comparison is like for like.
+  if (kind === "app" && vp.extra.isMobile) {
+    await context.addInitScript(`new MutationObserver(() => {
+      for (const m of document.querySelectorAll('meta[name="viewport"]')) if (m.content !== "width=1280") m.content = "width=1280";
+    }).observe(document, { childList: true, subtree: true, attributes: true });`);
+  }
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));

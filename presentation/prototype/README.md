@@ -53,3 +53,15 @@ Part of `npm test`. It checks that the file is fully inline and holds no real
 user data, then opens it from disk in Chromium at laptop and phone size and
 clicks through every main screen. Screenshots go to `.shots/` (not committed).
 `probe.mjs` is a helper: `node presentation/prototype/probe.mjs /route [w] [h]`.
+
+## Design check (prototype vs real app)
+```
+npx next dev -p 3599                      # in another shell
+node presentation/prototype/compare.mjs   # optional: a screen name filter
+```
+Runs the real app and the prototype on the same dummy data, clicks and
+viewport, then prints the % of pixels that differ per screen (laptop and phone).
+Screenshots and red diff images go to `.compare/` (not committed). Results and
+fixes are in [DESIGN-CHECK.md](DESIGN-CHECK.md). Fonts in `fonts/` are the exact
+files next/font serves the app; refresh them from `.next/static/media` if
+Geist is updated.

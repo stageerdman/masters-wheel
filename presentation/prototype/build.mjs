@@ -58,6 +58,23 @@ const prototypePlugin = {
   },
 };
 
+// esbuild's local-css renames container names per file (`container:
+// window-content` becomes `container:Or` in one module, `@container sn` in
+// another), so a container query that names another module's container
+// never matches. Next keeps them global, e.g. Sidebar's narrow-window
+// drawer rule depends on it. Put the original names back.
+function globalContainerNames(js, css) {
+  let out = css;
+  for (const [, name, local] of js.matchAll(/"([a-zA-Z_][\w-]*)":"([\w$]+)"/g)) {
+    const usedAsContainer = new RegExp(`(?:container(?:-name)?:|@container )${local}\\b`).test(out);
+    if (!usedAsContainer) continue;
+    out = out
+      .replace(new RegExp(`(container(?:-name)?:)${local}\\b`, "g"), `$1${name}`)
+      .replace(new RegExp(`(@container )${local}\\b`, "g"), `$1${name}`);
+  }
+  return out;
+}
+
 export async function build() {
   const result = await esbuild.build({
     entryPoints: [path.join(RUNTIME, "entry.tsx")],
@@ -78,9 +95,11 @@ export async function build() {
     plugins: [prototypePlugin],
   });
   const js = result.outputFiles.find((f) => f.path.endsWith(".js")).text;
-  const css = result.outputFiles.find((f) => f.path.endsWith(".css"))?.text ?? "";
+  const css = globalContainerNames(js, result.outputFiles.find((f) => f.path.endsWith(".css"))?.text ?? "");
   const data = await readFile(path.join(HERE, "dummy-data.js"), "utf8");
-  const font = await dataUri(path.join(ROOT, "presentation/site/assets/geist-latin.woff2"), "font/woff2");
+  // The exact Geist files next/font/google serves the real app (copied from .next/static/media).
+  const font = await dataUri(path.join(HERE, "fonts/geist-latin.woff2"), "font/woff2");
+  const monoFont = await dataUri(path.join(HERE, "fonts/geist-mono-latin.woff2"), "font/woff2");
   const icon = await dataUri(path.join(ROOT, "src/app/icon.png"), "image/png");
   const safe = (s) => s.replace(/<\/(script|style)/gi, "<\\/$1");
 
@@ -98,7 +117,11 @@ ${safe(data.trim())}
 </script>
 <style>
 @font-face{font-family:"Geist";src:url(${font}) format("woff2");font-weight:100 900;font-style:normal;font-display:block}
-:root{--font-geist-sans:"Geist";--font-geist-mono:"Geist Mono"}
+@font-face{font-family:"Geist Mono";src:url(${monoFont}) format("woff2");font-weight:100 900;font-style:normal;font-display:block}
+/* next/font's metric-matched fallbacks: glyphs Geist lacks (e.g. the menu's →) render from these, as in the app. */
+@font-face{font-family:"Geist Fallback";src:local(Arial);ascent-override:95.94%;descent-override:28.16%;line-gap-override:0%;size-adjust:104.76%}
+@font-face{font-family:"Geist Mono Fallback";src:local(Arial);ascent-override:74.67%;descent-override:21.92%;line-gap-override:0%;size-adjust:134.59%}
+:root{--font-geist-sans:"Geist","Geist Fallback";--font-geist-mono:"Geist Mono","Geist Mono Fallback"}
 /* React's mount node: invisible to layout, so the app's own body flex rules apply as in Next. */
 #app{display:contents}</style>
 <style>
