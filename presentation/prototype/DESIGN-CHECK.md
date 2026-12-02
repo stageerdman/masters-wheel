@@ -53,3 +53,16 @@ point; frames match.
   "Kovač") falls back to Geist Fallback in the prototype, while the app would
   load that subset. The dummy data has none.
 - Video playback, real AI and transcription are stubbed (see README).
+
+## Realism update (2026-12-02)
+After the realism layer (fake call videos, scorecard run, Take it to
+training): all 20 screens (10 × laptop and phone) differ by **0.000%**.
+- The check hides `<video>` *content* on both sides (`compare.mjs` FREEZE):
+  `next dev` has no media server, so the real player is empty while the
+  prototype plays its fake call. The player's box and controls area still
+  count. Before hiding it, the only differing pixels were inside the players.
+- Marta's call now starts unscored (it's the live demo), so screens 03 and 04
+  use Jonas Weber's seeded call.
+- New prototype-only UI uses only the real app's classes: the run view is the
+  real Scorecard markup, and Take it to training is the real Scorecard
+  `generateButton` inside the row's own `panel`.

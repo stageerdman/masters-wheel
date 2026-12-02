@@ -1,6 +1,6 @@
 # Master's Wheel: clickable HTML prototype
 
-**File:** `presentation/prototype/masters-wheel-prototype.html` (one file, ~2.8 MB),
+**File:** `presentation/prototype/masters-wheel-prototype.html` (one file, ~5 MB),
 right here next to its source. The build also writes an identical copy to
 `presentation/site/try/` so the presentation page's **Try it yourself** button
 always loads it. Both are committed; a test fails if they drift apart.
@@ -12,10 +12,17 @@ It is the **real app**: the same React elements, CSS modules, tokens, fonts and
 images from `src/`, bundled into one file. Only the data is fake.
 
 ## What you can click through
-- Main Menu → Performance Review: the list of calls, the call detail, and its
-  side panels: Scorecard (click a category for its finding), Victory Wall,
-  Transcript and the others.
-- Training Room → Second chance drill: type a line, the client answers.
+- Main Menu → Performance Review: six calls. Each plays a fake call video
+  (two speaker tiles, captions from the transcript, real length) and its full
+  transcript follows the video. Click a line, a timestamp or a win to jump.
+- **Marta Kovac — Discovery call** is "live": press **Generate Scorecard** and
+  watch it read the call and score each category (~9 s), then press
+  **Find my wins** on the Victory Wall (~3 s). The other calls come scored;
+  any of them can be regenerated from the header's SC button.
+- Open a weak (Poor/Good) scorecard row → **Take it to training**: the call's
+  own drill opens in the Training Room with the reply box ready. Answer the
+  client twice to book the next step; back on the call the row says
+  "Practised · …".
 - Chat → Coach: open the history, or ask a new question and get a reply.
 
 ## Change the data
@@ -31,22 +38,41 @@ Quick one-off change without rebuilding: open the html in a text editor. The
 same data sits in the `PROTOTYPE_DATA` block at the very top. Edit it and
 reload. (A rebuild overwrites it from `dummy-data.js`.)
 
-Clicks and messages are saved in the browser's local storage for that file.
+Clicks, messages, generated scorecards and wins are saved in the browser's
+local storage for that file (a rebuilt file with new data starts clean).
 To start fresh, clear site data or open it in a private window.
+
+The call videos are made from `dummy-data.js` too (`videos/<call id>.mp4`).
+After changing a transcript or a call's length, remake them, then rebuild:
+
+```
+npm run prototype:videos   # Playwright renders the frames, ffmpeg-static encodes
+npm run prototype
+```
 
 ## Regenerate after the app's design changes
 Run `npm run prototype`. The build reads `src/` directly, so it picks up every
-design change. It fails loudly if the one line it patches
-(`window.location.assign(href)` in `AppHeader.script.ts`) changes shape. Then
-update the patch in `build.mjs`.
+design change. It fails loudly if one of the two lines it patches
+(`window.location.assign(href)` in `AppHeader.script.ts`, the `return` in
+`heroStreamUrl` in `src/lib/records/index.ts`) changes shape. Then update the
+patch in `build.mjs`.
 
 ## What is stubbed
 - `next/navigation`, `next/link`, `next/image` → small stand-ins in `runtime/`.
 - Native (Tauri) calls → the capture rig's mock
   (`presentation/loop-video/rig/tauri-mock.js`), an in-memory file system
   seeded from the dummy data.
-- AI → canned replies (`runtime/ai.ts`, texts in `dummy-data.js`).
-- Not available: video upload/playback, real AI analysis, transcription.
+- AI → scripted replies (`runtime/ai.ts`, texts in `dummy-data.js`): the real
+  parsers read them, so scorecards, wins, questions and client cards go
+  through the app's own code. Nothing ever errors.
+- Simulated, not real: the scorecard run's steps (`runtime/realism/`), video
+  playback (inlined MP4s via a patched `heroStreamUrl`), the roleplay client.
+- Not available: video upload, transcription, cloud storage.
+
+Realism wrappers (`runtime/realism/`, swapped in by `build.mjs`): `Scorecard`
+(the run view), `ScorecardRow` (Take it to training), `SpeakerTranscript`
+(follows the video). Each renders the real element. Spec:
+`docs/prototype-realism/SPEC.md`.
 
 ## Test
 ```

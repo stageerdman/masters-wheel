@@ -35,7 +35,9 @@ const env = await esbuild.build({
 const ENV_JS = fs.readFileSync(path.join(here, "dummy-data.js"), "utf8") + "\n" + env.outputFiles[0].text;
 
 const HIDE_DEV = `nextjs-portal,[data-nextjs-toast],[data-next-badge-root]{display:none!important}`;
-const FREEZE = `*,*::before,*::after{caret-color:transparent!important}`;
+// Video content isn't design: next dev has no media server (empty player),
+// the prototype plays its fake call. The player's box still counts.
+const FREEZE = `*,*::before,*::after{caret-color:transparent!important}video{visibility:hidden!important}`;
 
 const SCREENS = [
   { name: "01-main-menu", route: "/" },
@@ -44,18 +46,19 @@ const SCREENS = [
     name: "03-scorecard-finding",
     route: "/performance-review",
     steps: async (p) => {
-      await p.getByText("Marta Kovac — Discovery call", { exact: true }).first().click();
-      await p.getByText("Close", { exact: true }).last().click();
-      await p.getByText("The call ended without a booked next step.").waitFor();
+      // Marta's call starts unscored (live demo), so use a seeded call.
+      await p.getByText("Jonas Weber — Intro call", { exact: true }).first().click();
+      await p.getByRole("button", { name: /^Close/ }).click();
+      await p.getByText("You left with a booked date, even if it's a late one.").waitFor();
     },
   },
   {
     name: "04-victory-wall",
     route: "/performance-review",
     steps: async (p) => {
-      await p.getByText("Marta Kovac — Discovery call", { exact: true }).first().click();
+      await p.getByText("Jonas Weber — Intro call", { exact: true }).first().click();
       await p.getByRole("button", { name: "Victory Wall" }).click();
-      await p.getByText("How is the team settling into the new office?").first().waitFor();
+      await p.getByText("Then let's put the eighth of January in the calendar.").first().waitFor();
     },
   },
   {

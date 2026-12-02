@@ -43,6 +43,7 @@ copy in `presentation/site/try/`.
 ## Status
 - [x] Phase 1
 - [x] Phase 2
-- [ ] Phase 3
-- [ ] Phase 4
-- [ ] Phase 5
+- [x] Phase 3
+- [x] Phase 4
+- [x] Phase 5 — compare check 0.000% on all 20 screens; `npm run test:all`
+  green (140 JS, 111 Rust).
