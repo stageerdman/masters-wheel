@@ -43,7 +43,7 @@ export function ActionIsland({
     <div className={`${styles.root} ${position.root}`} data-construction>
       <button
         type="button"
-        className={`${styles.aiButton} ${position.button}`}
+        className={`${styles.button} ${styles.aiButton} ${position.button}`}
         data-construction
         disabled={isGeneratingScorecard}
         onClick={handleGenerateScorecard}
@@ -55,7 +55,7 @@ export function ActionIsland({
       <StateMenu options={stateOptions} activeId={activeStateId} onChange={onStateChange} />
       <button
         type="button"
-        className={`${styles.swordButton} ${position.button}`}
+        className={`${styles.button} ${styles.swordButton} ${position.button}`}
         data-construction
         title="Take it to the training ground"
         aria-label="Take it to the training ground"
@@ -64,7 +64,7 @@ export function ActionIsland({
       </button>
       <button
         type="button"
-        className={`${styles.checkButton} ${position.button} ${reviewed ? styles.checkButtonActive : ""}`}
+        className={`${styles.button} ${styles.checkButton} ${position.button} ${reviewed ? styles.checkButtonActive : ""}`}
         data-construction
         onClick={onToggleReviewed}
         aria-pressed={reviewed}
