@@ -43,10 +43,17 @@ const jobs = {
   async s5_play() {
     const { page, context } = await openStage("full", "/performance-review", { init: tab("wins") });
     await page.waitForTimeout(1500);
-    const btns = page.locator('[aria-label*="lay" i]');
-    console.log("play buttons:", await btns.count());
-    await btns.nth(Number(process.env.PLAY_IDX ?? 1)).click();
-    await page.waitForTimeout(2500);
+    // Scroll the wall so w2 sits mid-pane, then play its clip (2nd card video).
+    console.log(await page.evaluate(async () => {
+      const vids = [...document.querySelectorAll("video")];
+      const v = vids[2];
+      if (!v) return "videos: " + vids.length;
+      v.scrollIntoView({ block: "center" });
+      v.muted = true;
+      await v.play();
+      return "playing " + vids.length;
+    }));
+    await page.waitForTimeout(3000);
     await shot(page, "s5_play");
     await context.close();
   },
