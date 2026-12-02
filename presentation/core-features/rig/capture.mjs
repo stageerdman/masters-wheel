@@ -126,6 +126,44 @@ const SPECS = {
     dim: ['[data-cf="value"]', '[data-cf="objection"]'],
     bloom: { sel: '[class*="ScorecardRow-styles-module"][class*="__timestamp"]', rgb: "220,38,38", a: 0.18, pad: 14 },
   },
+  // 2 · Second chance — bleeds top + left; amber bloom behind the last bubble.
+  2: {
+    file: "core_02_second-chance_2x.png",
+    pane: { x: -60, y: -40, w: 720, h: 510 },
+    fade: { top: 14, left: 16 },
+    content: {
+      src: "#cf-src",
+      width: 497, x: 80, y: 0,
+      anchor: { sel: '[data-cf="bar"]', y: 92 },
+    },
+    // The session dot is context, not the focal colour.
+    dim: ['[class*="RoleplayHero-styles-module"][class*="__dot"]'],
+    bloom: { sel: '[data-cf="last"] [class*="__bubble"]', rgb: "217,119,6", a: 0.14, pad: 10 },
+  },
+  // 3 · Only real calls count — bleeds right; the pane is the real stat
+  // widget (value + label), captions sit on the stage under it.
+  3: {
+    file: "core_03_real-calls-count_2x.png",
+    pane: { x: 168, y: 160, w: 700, h: 200 },
+    fade: { right: 30 },
+    content: {
+      src: "#cf-src",
+      width: 400, x: 40, y: 0,
+      anchor: { sel: '[data-cf="value"]', y: 206 },
+      style: { alignItems: "flex-start", textAlign: "left", gap: "6px" },
+    },
+    // Display size for the one number: 64 px on the stage (= 53.3 px x 1.2 zoom).
+    prep: `const v = root.querySelector('[data-cf="value"]');
+      Object.assign(v.style, { fontSize: "53.33px", fontWeight: "600", lineHeight: "1", letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", color: "#ededed" });
+      const l = root.querySelector('[data-cf="label"]');
+      Object.assign(l.style, { color: "#9ca3af" });`,
+    bloom: { sel: '[data-cf="value"]', rgb: "255,255,255", a: 0.08, pad: 18 },
+    text: [
+      { x: 232, y: 380, html: "Only calls you marked closed or lost · 11 of 23", style: { fontSize: "13px", color: F, opacity: "0.55" } },
+      { x: 232, y: 402, html: "Training sessions not counted", style: { fontSize: "13px", color: F, opacity: "0.40" } },
+      { right: 24, y: 540, html: "Illustrative data", style: { fontSize: "12px", color: F, opacity: "0.40" } },
+    ],
+  },
 };
 
 async function render(n) {
@@ -139,6 +177,36 @@ async function render(n) {
       list.id = "cf-src";
       const names = ["opening", "discovery", "value", "objection", "close"];
       rows.forEach((r, i) => r.closest("li").setAttribute("data-cf", names[i]));
+    });
+  }
+  if (n === "2") {
+    // A holder with the real session bar and the real chat list, keeping
+    // rows 1, 4, 5 (Peter's objection, You, Peter's yes).
+    await page.evaluate(() => {
+      const bar = document.querySelector('[class*="RoleplayHero-styles-module"][class*="__bar"]').cloneNode(true);
+      bar.setAttribute("data-cf", "bar");
+      bar.querySelectorAll('[class*="__chevron"],[class*="__actions"],[class*="__nextButton"]').forEach((n) => n.remove());
+      Object.assign(bar.style, { width: "100%", borderBottom: "1px solid #262626", paddingBottom: "10px" });
+      const list = document.querySelector('[class*="RoleplayChat-position-module"][class*="__list"]').cloneNode(true);
+      const rows = [...list.querySelectorAll(':scope > [class*="RoleplayChat-position-module"][class*="__row"]')];
+      rows.forEach((r, i) => { if (i === 1 || i === 2 || i > 4) r.remove(); });
+      rows[4].setAttribute("data-cf", "last");
+      Object.assign(list.style, { height: "auto", width: "100%", boxSizing: "border-box", overflow: "visible", padding: "18px 0 0" });
+      const holder = document.createElement("div");
+      holder.id = "cf-src";
+      holder.append(bar, list);
+      document.body.appendChild(holder);
+    });
+  }
+  if (n === "3") {
+    // The real "Real close rate" stat (value + label) from the Analytics grid.
+    await page.evaluate(() => {
+      const label = [...document.querySelectorAll('[class*="SingleStat-styles-module"][class*="__label"]')].find((e) => e.textContent.trim() === "Real close rate");
+      if (!label) throw new Error("no Real close rate stat");
+      const root = label.parentElement;
+      root.id = "cf-src";
+      label.setAttribute("data-cf", "label");
+      root.querySelector('[class*="__value"]').setAttribute("data-cf", "value");
     });
   }
   await page.evaluate(buildStage, spec);
