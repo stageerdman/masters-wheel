@@ -164,6 +164,19 @@ const SPECS = {
       { right: 24, y: 540, html: "Illustrative data", style: { fontSize: "12px", color: F, opacity: "0.40" } },
     ],
   },
+  // 4 · A coach who's heard every call — bleeds bottom + left; blue bloom
+  // behind the chip (the only colour).
+  4: {
+    file: "core_04_coach_2x.png",
+    pane: { x: -60, y: 80, w: 720, h: 560 },
+    fade: { left: 14, bottom: 40 },
+    content: {
+      src: "#cf-src",
+      width: 500, x: 72, y: 0,
+      anchor: { sel: '[data-cf="user"]', y: 150 },
+    },
+    bloom: { sel: '[data-cf="chip"]', rgb: "37,99,235", a: 0.12, pad: 12 },
+  },
 };
 
 async function render(n) {
@@ -207,6 +220,30 @@ async function render(n) {
       root.id = "cf-src";
       label.setAttribute("data-cf", "label");
       root.querySelector('[class*="__value"]').setAttribute("data-cf", "value");
+    });
+  }
+  if (n === "4") {
+    // The real message list (question + Coach reply) with the real tag chip
+    // placed under the question, as the spec orders it.
+    await page.evaluate(() => {
+      const list = document.querySelector('[class*="MessageList-styles-module"][class*="__root"]').cloneNode(true);
+      Object.assign(list.style, { height: "auto", width: "100%", boxSizing: "border-box", overflow: "visible", padding: "0" });
+      const user = list.querySelector('[class*="Message-styles-module"][class*="__user"]');
+      user.setAttribute("data-cf", "user");
+      const chip = document.querySelector('[class*="TagChip-styles-module"][class*="__root"]').cloneNode(true);
+      chip.setAttribute("data-cf", "chip");
+      // The chip's × shows on hover in the app; show it (muted grey).
+      chip.querySelectorAll('[class*="__removeButton"]').forEach((b) => (b.style.opacity = "1"));
+      const chipRow = document.createElement("div");
+      Object.assign(chipRow.style, { display: "flex", justifyContent: "flex-end", margin: "10px 0 22px" });
+      chipRow.appendChild(chip);
+      user.after(chipRow);
+      // Source line in muted grey.
+      list.querySelectorAll('[class*="__assistant"] em').forEach((e) => (e.style.color = "var(--color-text-muted)"));
+      const holder = document.createElement("div");
+      holder.id = "cf-src";
+      holder.append(list);
+      document.body.appendChild(holder);
     });
   }
   await page.evaluate(buildStage, spec);

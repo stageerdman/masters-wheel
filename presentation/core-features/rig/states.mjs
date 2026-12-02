@@ -103,7 +103,11 @@ async function coach() {
     ],
   });
   const s = await openStage("full", "/chat", { ...VIEW, vfs });
-  await s.page.waitForTimeout(1500);
+  await s.page.waitForTimeout(800);
+  // Open the saved chat from History.
+  await s.page.getByText("Before Zdenek", { exact: true }).first().click();
+  await s.page.getByText("Am I ready for Zdenek?").first().waitFor();
+  await s.page.waitForTimeout(1200);
   return s;
 }
 
