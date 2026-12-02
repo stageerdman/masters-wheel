@@ -1,5 +1,6 @@
 // Stills for shots 2–5 (Performance Review). Usage: node rig/cap-pr.mjs [only]
 import { openStage, shot, done } from "./lib.mjs";
+import { buildVfs, PETER_TRANSCRIPT } from "./fixtures.mjs";
 
 const only = process.argv[2];
 const tab = (k) =>
@@ -19,6 +20,34 @@ const jobs = {
   async s3_transcript() {
     const { page, context } = await openStage("transcript", "/performance-review", { init: tab("transcript") });
     await shot(page, "s3_transcript");
+    await context.close();
+  },
+  // Transcript cascade: the same page with 2/4/6/8 blocks of the transcript.
+  async s3_casc() {
+    for (const n of [2, 4, 6, 8]) {
+      const vfs = buildVfs("transcript");
+      const key = Object.keys(vfs).find((k) => vfs[k] === PETER_TRANSCRIPT);
+      vfs[key] = PETER_TRANSCRIPT.split("\n\n").slice(0, n).join("\n\n") + "\n";
+      const { page, context } = await openStage("transcript", "/performance-review", { vfs, init: tab("transcript") });
+      await shot(page, `s3_casc_${n}`);
+      await context.close();
+    }
+  },
+  async s4_scorecard_open() {
+    const { page, context } = await openStage("scorecard", "/performance-review", { init: tab("scorecard") });
+    await page.getByText("Objection handling", { exact: false }).first().click();
+    await page.waitForTimeout(700);
+    await shot(page, "s4_scorecard_open");
+    await context.close();
+  },
+  async s5_play() {
+    const { page, context } = await openStage("full", "/performance-review", { init: tab("wins") });
+    await page.waitForTimeout(1500);
+    const btns = page.locator('[aria-label*="lay" i]');
+    console.log("play buttons:", await btns.count());
+    await btns.nth(Number(process.env.PLAY_IDX ?? 1)).click();
+    await page.waitForTimeout(2500);
+    await shot(page, "s5_play");
     await context.close();
   },
   async s4_scorecard() {
