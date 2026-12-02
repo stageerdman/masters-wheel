@@ -64,8 +64,17 @@ export async function openStage(stage, route = "/", opts = {}) {
 
 export async function shot(page, name) {
   const file = path.join(SHOTS, name + ".png");
+  // Same phase in every still: loops (ring icon, shimmer) held at 0,
+  // transitions finished. Animations a shot seeked itself stay as set.
+  await page.evaluate(() => {
+    for (const a of document.getAnimations()) {
+      if (a.playState === "paused") continue;
+      if (a instanceof CSSTransition) a.finish();
+      else { a.pause(); a.currentTime = 0; }
+    }
+  });
   await page.screenshot({ path: file });
-  console.log("shot", file);
+  console.log("shot", name);
   return file;
 }
 
@@ -83,13 +92,15 @@ export async function box(page, name, locator) {
 
 // Freeze every running CSS animation/transition at `ms` (deterministic
 // frames of the app's own motion).
-export async function seekAnimations(page, ms) {
-  await page.evaluate((ms) => {
+export async function seekAnimations(page, ms, selector = "*") {
+  await page.evaluate(([ms, selector]) => {
     for (const a of document.getAnimations()) {
+      const t = a.effect?.target;
+      if (!t || !t.matches(selector)) continue;
       a.pause();
       a.currentTime = ms;
     }
-  }, ms);
+  }, [ms, selector]);
 }
 
 export async function mockLog(page) {
