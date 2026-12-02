@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Master’s Wheel · Every call becomes practice.</title>
+<meta name="description" content="Master’s Wheel finds the moment a call slipped away, then lets you practise it against an AI that plays that same client.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="assets/masters-wheel-logo.png">
+<link rel="preload" href="assets/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: Geist; src: url("assets/geist-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root { --bg: #000; --text: #f5f5f7; --muted: rgba(245,245,247,.62); --cream: #cdbf9e; --border: #262626; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font-family: Geist, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+         -webkit-font-smoothing: antialiased; display: flex; flex-direction: column; align-items: center; }
+
+  .brand { display: flex; align-items: center; gap: 12px; margin-top: clamp(28px, 5vh, 56px); }
+  .medal { width: 48px; height: 48px; flex: none;
+           -webkit-mask-image: radial-gradient(circle at 50% 49%, #000 0, #000 14.3px, transparent 15.5px), radial-gradient(ellipse 3.6px 3.3px at 50% 14%, #000 70%, transparent 100%);
+                   mask-image: radial-gradient(circle at 50% 49%, #000 0, #000 14.3px, transparent 15.5px), radial-gradient(ellipse 3.6px 3.3px at 50% 14%, #000 70%, transparent 100%); }
+  .word { font-weight: 600; font-size: 19px; letter-spacing: -0.01em; color: var(--cream); }
+
+  .hero { text-align: center; padding: 0 24px; margin-top: clamp(48px, 11vh, 128px); }
+  h1 { margin: 0; font-weight: 600; font-size: clamp(44px, 6.8vw, 104px); line-height: 1.02; letter-spacing: -0.035em; text-wrap: balance;
+       opacity: 0; transform: translateY(10px); animation: rise .9s cubic-bezier(0.2, 0, 0, 1) .15s forwards; }
+  .sub { margin: clamp(20px, 3vh, 32px) auto 0; max-width: 30em; font-weight: 400; font-size: clamp(18px, 1.9vw, 24px); line-height: 1.4;
+         letter-spacing: -0.01em; color: var(--muted);
+         opacity: 0; transform: translateY(8px); animation: rise .9s cubic-bezier(0.2, 0, 0, 1) .45s forwards; }
+
+  /* The film is already a window on pure black, so it sits straight on the page: no frame of its own. */
+  .film { width: min(1280px, 100vw); margin: clamp(24px, 5vh, 64px) 0 0; aspect-ratio: 16 / 9; background: #000;
+          opacity: 0; animation: rise 1.2s cubic-bezier(0.2, 0, 0, 1) .8s forwards; }
+  .film video { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+  footer { margin: 28px 0 40px; font-size: 13px; color: rgba(245,245,247,.38); text-align: center; padding: 0 24px; }
+
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { h1, .sub, .film { animation: none; opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+  <header class="brand">
+    <img class="medal" src="assets/masters-wheel-logo.png" alt="" width="48" height="48">
+    <span class="word">Master’s Wheel</span>
+  </header>
+
+  <main class="hero">
+    <h1>Every call becomes practice.</h1>
+    <p class="sub">It finds the moment the deal slipped away. Then an AI plays that same client, so you can try again before the next call.</p>
+  </main>
+
+  <figure class="film">
+    <video src="loop.mov" autoplay muted loop playsinline preload="auto" aria-label="A lost call becomes a practice session with the same client"></video>
+  </figure>
+
+  <footer>Close-rate figures in the film are illustrative.</footer>
+</body>
+</html>
