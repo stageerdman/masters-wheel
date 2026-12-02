@@ -159,8 +159,9 @@ function cursor(t) { // -> {x, y, clicks} or null
     return { at: path(t, [[9.0, a[0], a[1]], [10.27, b[0] + 6, b[1] + 4]]), clicks: [10.8] };
   }
   if (t >= 11.2 && t < 13.8) {
-    const a = P("train_button"), c = P("card0");
-    return { at: path(t, [[11.7, a[0] + 6, a[1] + 4], [12.57, c[0] + 20, c[1] + 30]]), clicks: [12.7] };
+    // starts below the cards (not on one: hover would flip it)
+    const c = P("card0");
+    return { at: path(t, [[11.7, 1180, 830], [12.57, c[0] + 20, c[1] + 30]]), clicks: [12.7] };
   }
   return null;
 }
