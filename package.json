@@ -15,7 +15,7 @@
     "test": "node --test 'src/lib/**/*.test.mjs'",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml --lib",
     "site": "node presentation/site/server.mjs",
-    "test:all":"npm test && npm run test:rust"
+    "test:all": "npm test && npm run test:rust"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

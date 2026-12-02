@@ -7,7 +7,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const routes = { "/loop.mov": path.join(here, "../loop-video/masters-wheel-loop.mov") };
+const routes = {
+  "/loop.mov": path.join(here, "../loop-video/masters-wheel-loop.mov"),
+  "/assets/masters-wheel-logo.png": path.join(here, "../../public/masters-wheel-logo.png"),
+};
 const types = { ".html": "text/html; charset=utf-8", ".png": "image/png", ".woff2": "font/woff2", ".mov": "video/quicktime" };
 
 function resolve(urlPath) {
