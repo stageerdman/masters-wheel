@@ -1,0 +1,182 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Geist; src: url("FONT_URL"); }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  .layer, .scene, .cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  .cam { transform-origin: 0 0; will-change: transform; }
+  .cam img { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  #bg { object-fit: cover; }
+  #vignette { background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,.35) 0%, rgba(0,0,0,.82) 70%, rgba(0,0,0,.92) 100%); }
+  #logo { position: absolute; left: 760px; top: 270px; width: 400px; height: 400px; mix-blend-mode: screen;
+          -webkit-mask-image: radial-gradient(circle at 50% 55%, #000 52%, transparent 70%); }
+  #glow { position: absolute; left: 960px; top: 464px; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%;
+          background: radial-gradient(circle, rgba(255,40,40,.75) 0%, rgba(200,0,0,.3) 35%, transparent 70%); mix-blend-mode: screen; }
+  #word { position: absolute; left: 0; width: 1920px; top: 662px; text-align: center; font: 40px Geist; color: #cdbf9e; letter-spacing: .02em; }
+  #tag { position: absolute; left: 0; width: 1920px; top: 728px; text-align: center; font: 28px Geist; color: rgba(255,255,255,.8); }
+  #scrim { background: linear-gradient(to top, rgba(0,0,0,.18) 0%, transparent 30%); }
+  #super { position: absolute; left: 96px; bottom: 96px; font: 44px Geist; color: rgba(255,255,255,.95);
+           padding: 20px 34px 22px; border-radius: 18px; background: rgba(18,18,20,.78);
+           backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+           box-shadow: 0 20px 50px rgba(0,0,0,.28); white-space: nowrap; letter-spacing: -.01em; }
+  #card { position: absolute; left: 0; top: 0; width: 300px; padding: 14px 18px; display: flex; align-items: center; gap: 14px;
+          background: rgba(255,255,255,.96); border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.2);
+          font: 17px Geist; color: #1d1d1f; transform-origin: 0 0; }
+  #card .ic { width: 40px; height: 48px; border-radius: 6px; background: linear-gradient(#5b8def, #3b6fd8); position: relative; flex: none; }
+  #card .ic::after { content: ""; position: absolute; left: 15px; top: 16px; border-left: 13px solid #fff; border-top: 8px solid transparent; border-bottom: 8px solid transparent; }
+  #card .sub { font-size: 13px; color: #86868b; margin-top: 3px; }
+  #cursor { position: absolute; left: 0; top: 0; width: 30px; height: 45px; transform-origin: 0 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+  #ripple { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; border: 3px solid rgba(255,255,255,.9); box-shadow: 0 0 8px rgba(0,0,0,.3); }
+</style>
+</head>
+<body>
+<img id="bg" class="layer" src="BG_URL">
+<div id="scenes"></div>
+<div id="vignette" class="layer"></div>
+<img id="logo" src="LOGO_URL">
+<div id="glow"></div>
+<div id="word">Master's Wheel</div>
+<div id="tag">Every call makes you better.</div>
+<div id="scrim" class="layer"></div>
+<div id="super"></div>
+<div id="card"><div class="ic"></div><div><div>Peter Ondrus — Discovery call.mp4</div><div class="sub">MPEG-4 movie · 48.2 MB</div></div></div>
+<div id="ripple"></div>
+<svg id="cursor" viewBox="0 0 24 36"><path d="M2 2 L2 28 L8.5 22 L13 33 L17.5 31 L13 20.5 L21.5 20.5 Z" fill="#000" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+<script>
+const SHOT = "SHOTS_URL/";
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, p) => a + (b - a) * p;
+// cubic-bezier solver
+function bez(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const X = (u) => ((ax * u + bx) * u + cx) * u, Y = (u) => ((ay * u + by) * u + cy) * u;
+  return (x) => { if (x <= 0) return 0; if (x >= 1) return 1; let lo = 0, hi = 1, u = x;
+    for (let i = 0; i < 40; i++) { u = (lo + hi) / 2; if (X(u) < x) lo = u; else hi = u; } return Y(u); };
+}
+const EASE = bez(.2, 0, 0, 1), INOUT = bez(.45, 0, .25, 1), EIN = bez(.5, 0, .9, .6), SMOOTH = bez(.4, 0, .2, 1);
+const ramp = (t, a, b, e = SMOOTH) => e(clamp((t - a) / (b - a)));
+const win = (t, a, b, f = .3) => Math.min(ramp(t, a, a + f), 1 - ramp(t, b - f, b));
+
+// ---- scenes: layers {src, at, fade}; cam keyframes {t,s,f:[x,y],e}; cursor waypoints {t,x,y}; clicks [t] ----
+const S = [
+  { a: 0, b: 2.5, layers: [{ src: "s1_menu", at: .4, fade: .6 }],
+    cam: [{ t: 0, s: 1, f: [480, 500] }, { t: 2.2, s: 1.05, f: [480, 500], e: INOUT }, { t: 2.5, s: 1.6, f: [158, 413], e: EIN }],
+    cur: [{ t: 1.0, x: 760, y: 760 }, { t: 1.95, x: 170, y: 420 }], clicks: [2.05], curIn: 1.0 },
+  { a: 2.5, b: 5.5, fadeIn: [2.3, 2.5], layers: [{ src: "s2_nopeter" }, { src: "s2_peternew", at: 3.7, fade: .14 }],
+    cam: [{ t: 2.5, s: 1, f: [192, 300] }, { t: 3.7, s: 1, f: [192, 300] }, { t: 5.5, s: 1.04, f: [192, 300], e: SMOOTH }],
+    cur: [{ t: 2.6, x: 1840, y: 1010 }, { t: 3.6, x: 860, y: 320, e: INOUT }, { t: 3.95, x: 860, y: 320 }, { t: 5.3, x: 1790, y: 590, e: INOUT }],
+    clicks: [3.7, 5.45] },
+  { a: 5.5, b: 9, layers: [{ src: "s3_casc_2" }, { src: "s3_casc_4", at: 6.3 }, { src: "s3_casc_6", at: 7.0 }, { src: "s3_casc_8", at: 7.7 }, { src: "s3_transcript", at: 8.3 }],
+    cam: [{ t: 5.5, s: 1, f: [1700, 540] }, { t: 8.2, s: 1.06, f: [1700, 540], e: SMOOTH }, { t: 9, s: 1.06, f: [1700, 540] }],
+    cur: [{ t: 5.5, x: 1800, y: 600 }, { t: 6.0, x: 1800, y: 600 }, { t: 7.0, x: 1640, y: 640, e: INOUT }, { t: 8.3, x: 1560, y: 540, e: INOUT }, { t: 8.5, x: 1560, y: 540 }, { t: 8.85, x: 1901, y: 211, e: INOUT }],
+    clicks: [8.4, 8.93] },
+  { a: 9, b: 12.5, layers: [{ src: "s4_scorecard" }, { src: "s4_scorecard_open", at: 10.65, fade: .2 }],
+    cam: [{ t: 9, s: 1, f: [1880, 330] }, { t: 10.0, s: 1, f: [1880, 330] }, { t: 10.9, s: 1.35, f: [1880, 330], e: EASE }, { t: 12.5, s: 1.35, f: [1880, 330] }],
+    cur: [{ t: 9, x: 1901, y: 211 }, { t: 9.6, x: 1901, y: 211 }, { t: 10.5, x: 1650, y: 317, e: INOUT }, { t: 10.9, x: 1650, y: 317 }, { t: 11.5, x: 1512, y: 365, e: INOUT }, { t: 11.8, x: 1512, y: 365 }, { t: 12.38, x: 1901, y: 259, e: INOUT }],
+    clicks: [10.6, 11.6, 12.45] },
+  { a: 12.5, b: 18, layers: [{ src: "s5_wall_none" }, { src: "s5_wall", at: 13.3, fade: .4 }, { src: "s5_play", at: 15.5, fade: .15 }],
+    cam: [{ t: 12.5, s: 1, f: [1661, 826] }, { t: 15, s: 1, f: [1661, 826] }, { t: 17, s: 1.10, f: [1661, 826], e: SMOOTH }, { t: 18, s: 1.10, f: [1661, 826] }],
+    cur: [{ t: 12.5, x: 1901, y: 259 }, { t: 12.62, x: 1661, y: 572, e: INOUT }, { t: 13.4, x: 1661, y: 572 }, { t: 14.4, x: 1200, y: 760, e: INOUT }, { t: 15.3, x: 1661, y: 653, e: INOUT }],
+    clicks: [12.7, 15.4], curOut: 16.2 },
+  { a: 18, b: 21.5, layers: [{ src: "s6_chat_ask" }, { src: "s6_chat_stream", at: 18.55, fade: .2 }, { src: "s6_chat_reply", at: 19.6, fade: .3 }],
+    cam: [{ t: 18, s: 1, f: [970, 768] }, { t: 21.5, s: 1.08, f: [970, 768], e: SMOOTH }] },
+  { a: 21.5, b: 22.7, layers: [{ src: "s7_picker" }, { src: "s7_picker_hover", at: 22.0, fade: .3 }],
+    cam: [{ t: 21.5, s: 1, f: [960, 600] }, { t: 22.7, s: 1.04, f: [960, 600], e: SMOOTH }],
+    cur: [{ t: 21.5, x: 1300, y: 880 }, { t: 22.1, x: 1668, y: 600, e: INOUT }], clicks: [22.5], curIn: 21.5 },
+  { a: 22.7, b: 24.5, layers: [{ src: "s7_drill" }],
+    cam: [{ t: 22.7, s: 1.45, f: [906, 240] }, { t: 24.5, s: 1.5, f: [906, 240], e: SMOOTH }],
+    cur: [{ t: 22.7, x: 760, y: 470 }, { t: 23.05, x: 465, y: 323, e: INOUT }], clicks: [23.1], curOut: 23.8 },
+  { a: 24.5, b: 27, fadeOut: [26.5, 27.0], layers: [{ src: "s8_analytics" }],
+    cam: [{ t: 24.5, s: 1, f: [1049, 171] }, { t: 27, s: 1.04, f: [1049, 171], e: SMOOTH }] },
+];
+const SUPERS = [["Drop in a call.", 3.9, 5.3], ["See your wins.", 15.0, 16.6], ["Know what to practise.", 19.6, 21.2]];
+
+const host = document.getElementById("scenes");
+for (const sc of S) {
+  sc.el = document.createElement("div"); sc.el.className = "scene";
+  sc.camEl = document.createElement("div"); sc.camEl.className = "cam"; sc.el.appendChild(sc.camEl);
+  for (const L of sc.layers) { L.img = new Image(); L.img.src = SHOT + L.src + ".png"; sc.camEl.appendChild(L.img); }
+  host.appendChild(sc.el);
+}
+window.ready = Promise.all([...document.images].map((i) => i.decode())).then(() => document.fonts.ready).then(() => true);
+
+function camAt(sc, t) {
+  const k = sc.cam; if (t <= k[0].t) return k[0];
+  for (let i = 1; i < k.length; i++) if (t < k[i].t) {
+    const p = (k[i].e || SMOOTH)(clamp((t - k[i - 1].t) / (k[i].t - k[i - 1].t)));
+    return { s: lerp(k[i - 1].s, k[i].s, p), f: [lerp(k[i - 1].f[0], k[i].f[0], p), lerp(k[i - 1].f[1], k[i].f[1], p)] };
+  }
+  return k[k.length - 1];
+}
+function curAt(sc, t) {
+  const w = sc.cur; if (t <= w[0].t) return [w[0].x, w[0].y];
+  for (let i = 1; i < w.length; i++) if (t < w[i].t) {
+    const A = w[i - 1], B = w[i], p = (B.e || INOUT)(clamp((t - A.t) / (B.t - A.t)));
+    const dx = B.x - A.x, dy = B.y - A.y, bow = Math.sin(Math.PI * p) * 0.12; // gentle arc
+    return [A.x + dx * p - dy * bow, A.y + dy * p + dx * bow];
+  }
+  return [w[w.length - 1].x, w[w.length - 1].y];
+}
+const $ = (id) => document.getElementById(id);
+const op = (el, v) => { el.style.opacity = v; el.style.visibility = v > 0.001 ? "visible" : "hidden"; };
+
+window.render = function (t) {
+  let active = null;
+  for (const sc of S) {
+    let o = 0;
+    if (t >= sc.a && t < sc.b) o = 1;
+    if (sc.fadeIn && t >= sc.fadeIn[0] && t < sc.a) o = ramp(t, sc.fadeIn[0], sc.fadeIn[1]);
+    if (sc.fadeOut) o = Math.min(o, 1 - ramp(t, sc.fadeOut[0], sc.fadeOut[1]));
+    if (t >= sc.a && t < sc.b) active = sc;
+    op(sc.el, o);
+    if (o > 0) {
+      const c = camAt(sc, t);
+      sc.camEl.style.transform = `translate(${c.f[0] * (1 - c.s)}px, ${c.f[1] * (1 - c.s)}px) scale(${c.s})`;
+      sc.layers.forEach((L, i) => op(L.img, i === 0 && L.at == null ? 1 : ramp(t, L.at ?? sc.a, (L.at ?? sc.a) + (L.fade ?? .12), SMOOTH)));
+    }
+  }
+  // cursor
+  let cv = 0;
+  if (active && active.cur) {
+    const c = camAt(active, t), [px, py] = curAt(active, t);
+    const x = c.f[0] + (px - c.f[0]) * c.s, y = c.f[1] + (py - c.f[1]) * c.s;
+    cv = 1;
+    if (active.curIn != null) cv = Math.min(cv, ramp(t, active.curIn, active.curIn + .25));
+    if (active.curOut != null) cv = Math.min(cv, 1 - ramp(t, active.curOut, active.curOut + .3));
+    let dip = 1, rip = 0, rs = 0;
+    for (const k of active.clicks || []) {
+      const d = t - k; if (Math.abs(d) < .09) dip = Math.min(dip, 1 - .1 * Math.cos((d / .09) * Math.PI / 2));
+      if (d >= 0 && d < .4) { rip = (1 - d / .4) * .8; rs = .3 + d / .4 * .9; }
+    }
+    $("cursor").style.transform = `translate(${x - 2.5}px, ${y - 2.5}px) scale(${1.25 * dip})`;
+    $("ripple").style.left = x + "px"; $("ripple").style.top = y + "px";
+    $("ripple").style.transform = `scale(${rs})`; op($("ripple"), rip * cv);
+    // file card rides with the cursor in S2 until the drop
+    if (active === S[1]) {
+      const cardO = t < 3.7 ? ramp(t, 2.6, 2.8) : 1 - ramp(t, 3.7, 3.86);
+      const sc = t < 3.7 ? 1 : 1 - .25 * ramp(t, 3.7, 3.86);
+      $("card").style.transform = `translate(${x + 14}px, ${y + 22}px) scale(${sc})`; op($("card"), cardO);
+    } else op($("card"), 0);
+  } else { op($("ripple"), 0); op($("card"), 0); }
+  op($("cursor"), cv);
+  // supers
+  let so = 0, txt = "";
+  for (const [s, a, b] of SUPERS) { const o = win(t, a, b, .35); if (o > so) { so = o; txt = s; } }
+  $("super").textContent = txt; op($("super"), so); op($("scrim"), so);
+  $("super").style.transform = `translateY(${(1 - so) * 14}px)`;
+  // end card
+  const endO = 1 - ramp(t, 28.9, 29.6);
+  op($("vignette"), ramp(t, 27.0, 27.5) * endO);
+  const lo = ramp(t, 27.2, 27.8, EASE) * endO;
+  op($("logo"), lo); $("logo").style.transform = `translateY(${(1 - ramp(t, 27.2, 27.8, EASE)) * 24}px)`;
+  op($("word"), ramp(t, 27.6, 28.0) * endO); $("word").style.transform = `translateY(${(1 - ramp(t, 27.6, 28.0, EASE)) * 12}px)`;
+  op($("tag"), ramp(t, 27.9, 28.3) * endO); $("tag").style.transform = `translateY(${(1 - ramp(t, 27.9, 28.3, EASE)) * 12}px)`;
+  const g = t < 28.1 ? 0 : Math.sin(Math.PI * clamp((t - 28.1) / .9));
+  op($("glow"), g * .9 * endO); $("glow").style.transform = `scale(${.7 + .5 * g})`;
+};
+</script>
+</body>
+</html>
