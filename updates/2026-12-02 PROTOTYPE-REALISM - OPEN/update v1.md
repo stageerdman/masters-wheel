@@ -41,7 +41,7 @@ copy in `presentation/site/try/`.
    `presentation/prototype/masters-wheel-prototype.html`.
 
 ## Status
-- [ ] Phase 1
+- [x] Phase 1
 - [ ] Phase 2
 - [ ] Phase 3
 - [ ] Phase 4

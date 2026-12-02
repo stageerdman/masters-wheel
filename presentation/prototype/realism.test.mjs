@@ -15,6 +15,7 @@ import {
   formatWinsReply,
   kindOfPrompt,
   mmss,
+  mp4DurationSec,
   replyPauseMs,
   scorecardSteps,
   totalMs,
@@ -158,4 +159,16 @@ test("11. no real names", () => {
   const text = readFileSync(join(HERE, "dummy-data.js"), "utf8");
   for (const banned of ["Brightline", "Peter Ondrus", "Zdenek"]) assert.ok(!text.includes(banned), banned);
   assert.ok(!("drill" in DATA), "top-level drill removed");
+});
+
+test("12. one video per call, within budget, exactly durationSec long", () => {
+  let total = 0;
+  for (const call of CALLS) {
+    const bytes = readFileSync(join(HERE, "videos", `${call.id}.mp4`));
+    assert.ok(bytes.length <= 600 * 1024, `${call.id}: ${bytes.length} bytes`);
+    total += bytes.length;
+    const seconds = mp4DurationSec(bytes);
+    assert.ok(Math.abs(seconds - call.durationSec) <= 1, `${call.id}: ${seconds} s, want ${call.durationSec}`);
+  }
+  assert.ok(total <= 3 * 1024 * 1024, `all videos: ${total} bytes`);
 });

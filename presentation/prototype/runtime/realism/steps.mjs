@@ -161,6 +161,24 @@ export function videoFrames(call) {
   return frames;
 }
 
+// §3.4: an MP4's length in seconds, read from its `mvhd` box (no binary).
+export function mp4DurationSec(bytes) {
+  const buf = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  for (let i = 0; i + 4 <= buf.length; i++) {
+    if (buf[i] === 0x6d && buf[i + 1] === 0x76 && buf[i + 2] === 0x68 && buf[i + 3] === 0x64) {
+      const version = buf[i + 4];
+      if (version === 1) {
+        const timescale = view.getUint32(i + 24);
+        const duration = Number(view.getBigUint64(i + 28));
+        return duration / timescale;
+      }
+      return view.getUint32(i + 20) / view.getUint32(i + 16);
+    }
+  }
+  return null;
+}
+
 export function initials(name) {
   if (name === "You") return "Y";
   return name
