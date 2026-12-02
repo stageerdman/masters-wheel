@@ -44,6 +44,7 @@ const HERO_URL = "return `http://127.0.0.1:${MEDIA_SERVER_PORT}/${encodeURICompo
 const REALISM = path.join(RUNTIME, "realism");
 const WRAPPERS = [
   { filter: /(^|\/)Scorecard\/Scorecard$/, wrapper: path.join(REALISM, "Scorecard.tsx") },
+  { filter: /(^|\/)ScorecardRow\/ScorecardRow$/, wrapper: path.join(REALISM, "ScorecardRow.tsx") },
   { filter: /(^|\/)SpeakerTranscript\/SpeakerTranscript$/, wrapper: path.join(REALISM, "SpeakerTranscript.tsx") },
 ];
 

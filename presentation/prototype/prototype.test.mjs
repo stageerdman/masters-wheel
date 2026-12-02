@@ -136,6 +136,77 @@ test("realism 13: Marta's call shows its video, never Upload video", async (t) =
   await shot(page, "13_video");
 });
 
+// Realism tests 14–17 (SPEC §4, §7): generate, take it to training, come back.
+async function generateMarta(page) {
+  await page.getByText("Marta Kovac — Discovery call", { exact: true }).first().click();
+  const started = Date.now();
+  await page.getByRole("button", { name: "Generate Scorecard", exact: true }).click();
+  await page.getByRole("status").getByText("Reading the call · 38 min, 96 lines…").waitFor();
+  await page.getByText("Opening", { exact: true }).first().waitFor({ timeout: 5000 });
+  const opening = Date.now() - started;
+  await page.getByText("Summary", { exact: true }).waitFor({ timeout: 10000 });
+  const summary = Date.now() - started;
+  await page.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
+  return { opening, summary };
+}
+
+test("realism 14–16: generate Marta's scorecard, take Close to training, come back practised", async (t) => {
+  const page = await open(t, "/performance-review");
+  const { opening, summary } = await generateMarta(page);
+  assert.ok(opening >= 2500 && opening <= 4500, `Opening lands at ~3.3 s (got ${opening} ms)`);
+  assert.ok(summary >= 8000 && summary <= 11000, `summary at ~9.1 s (got ${summary} ms)`);
+  const labels = await page.locator("li button[aria-expanded]").allInnerTexts();
+  assert.deepEqual(
+    labels.map((l) => l.split("\n")[0]),
+    ["Opening", "Discovery", "Value", "Objection handling", "Close"],
+    "rows in criteria order, Close last",
+  );
+  assert.equal(await page.locator('[class*="errorText"]').count(), 0, "nothing red");
+
+  // 15: open Close, take it to training.
+  await page.getByRole("button", { name: /^Close/ }).click();
+  const take = page.getByRole("button", { name: "Take it to training: Close drill with Marta Kovac" });
+  await take.waitFor();
+  await shot(page, "15_take-it-to-training");
+  await take.click();
+  await page.waitForURL(/#\/training$/);
+  await page.getByText("Close drill — Marta Kovac").first().waitFor();
+  const box = page.locator('[placeholder^="Reply to"]');
+  await box.waitFor();
+  await page.waitForFunction(() => document.activeElement?.getAttribute("placeholder")?.startsWith("Reply to"));
+  await box.fill("Waiting costs you two hires. Shall we book Thursday?");
+  await box.press("Enter");
+  await page.getByText("Thursday could work. What would we cover?").first().waitFor({ timeout: 10000 });
+  await box.fill("The onboarding plan for your March hires. Thursday at 10?");
+  await box.press("Enter");
+  await page.getByText("Fine. Thursday, 10 am. Send the invite.").first().waitFor({ timeout: 10000 });
+  await shot(page, "15_drill-goal");
+
+  // 16: Back to the call: practised, pill unchanged.
+  await page.goBack();
+  await page.waitForURL(/#\/performance-review$/);
+  await page.getByText("Marta Kovac — Discovery call", { exact: true }).first().click();
+  await page.getByRole("button", { name: /^Close/ }).click();
+  await page.getByText("Practised · next step booked").waitFor();
+  assert.match(await page.getByRole("button", { name: /^Close/ }).innerText(), /Poor/);
+  await page.getByRole("button", { name: "Take it to training: Close drill with Marta Kovac" }).waitFor();
+  await shot(page, "16_practised");
+});
+
+test("realism 17: a Great row has no button; a reload keeps the scorecard, nothing animates", async (t) => {
+  const page = await open(t, "/performance-review");
+  await generateMarta(page);
+  await page.getByRole("button", { name: /^Opening/ }).click();
+  assert.match(await page.getByRole("button", { name: /^Opening/ }).innerText(), /Great|Outstanding/);
+  await page.waitForTimeout(200);
+  assert.equal(await page.getByText("Take it to training").count(), 0, "no button on a strong row");
+  await page.reload();
+  await page.getByText("Marta Kovac — Discovery call", { exact: true }).first().click();
+  await page.getByText("Close", { exact: true }).first().waitFor();
+  assert.equal(await page.getByRole("button", { name: "Generate Scorecard", exact: true }).count(), 0);
+  assert.equal(await page.locator('[class*="reveal"]').count(), 0, "nothing settles again");
+});
+
 test("Second chance: the drill answers back in the Training Room", async (t) => {
   const page = await open(t, "/training");
   await page.getByText("Close drill — Marta Kovac").first().waitFor();

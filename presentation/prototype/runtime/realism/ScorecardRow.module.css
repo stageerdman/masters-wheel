@@ -1,0 +1,18 @@
+/* SPEC §7.1: the Take it to training block continues the row's open panel.
+   The host carries the row's bottom border so the block sits above it. */
+.host > div:first-child {
+  border-bottom: 0;
+}
+
+.host .continue {
+  border-top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0 0 0.75rem;
+}
+
+.host .status {
+  margin: 0;
+}
