@@ -18,7 +18,7 @@ Author: Jony (Magic UX). Built from `03-final.md` (names, order, gates), `02-wow
 | **Type** | Geist only. Inside the pane, the app's real sizes (body 15 px, label 12 px, micro caps 11 px), shown at **1.2× life size**, as in the film. One display size, only in #3 (the number). Tabular figures for every time and number. Curly quotes and apostrophes (’ “ ”), em dashes (—). |
 | **Frame** | Every visual uses the **same 5:4 frame** (e.g. 720×576 CSS px on desktop, rendered @2x). Same frame, same black, same radius: the set feels like four cuts from one film. |
 | **Motion** | Optional, and at most **one small motion per visual**, played once when it scrolls into view, then still. The app's easing `cubic-bezier(0.2, 0, 0, 1)`, 400–900 ms. No loops, no zooms, no parallax. With `prefers-reduced-motion`, show the final frame only. |
-| **Data** | Only the film's fixture names: Peter Ondrus and Zdenek Neumann. Only #3 shows a result (a rate), so only #3 carries the quiet **Illustrative data** note; timestamps, times and round numbers are not results and get no note. The note is Geist 400, 12 px, `#f5f5f7` at 40%, in the frame's bottom-right corner, outside the pane. |
+| **Data** | Only the film's fixture names: Peter Ondrus and Zdenek Neumann. Only #3 shows a result (a rate), so only #3 carries the quiet **Illustrative data** note; timestamps, times and session names are not results and get no note. The note is Geist 400, 12 px, `#f5f5f7` at 40%, in the frame's bottom-right corner, outside the pane. |
 | **Accessibility** | Each visual is an image with real alt text (given per section). It never carries words the copy beside it needs; the copy stands alone if the image fails to load. |
 
 ### Layout next to the text (all four)
@@ -83,17 +83,17 @@ Neutral greys everywhere; the only colour with weight is the Poor pill's red. A 
 
 ### What is shown
 Three chat bubbles from the live roleplay, plus one label:
-- A small muted chip at the top of the pane: **Practice · Round 3** (the gate in `03`: it must read as practice).
-- **Peter Ondrus · AI** (amber speaker label): “Honestly, the price is still the problem.”
+- At the top of the pane, the roleplay's own collapsed session bar (`RoleplayHero`): its small dot and the session name **Close drill — Peter Ondrus**, muted. This is the practice cue (the gate in `03`: it must read as practice). It is real UI: the bar shows the session's name, and sellers name their own sessions, so the name is honest dummy data. The same name appears on #4's chip, which ties the two together. No “Practice” or “Round” label: the app has neither.
+- **Peter Ondrus** (amber speaker label, name only, as the app draws `persona.name`): “Honestly, the price is still the problem.”
 - **You:** “Then let’s book 20 minutes. Thursday or Friday?” (muted, it's the bridge, not the star)
-- **Peter Ondrus · AI:** “Thursday. 10 am.”
+- **Peter Ondrus:** “Thursday. 10 am.”
 
 The middle exchange from the film (“Put the price next to that…”) is cut: three bubbles are enough to tell the turn.
 
 ### Crop and framing
 - Tight on the chat column; the bubbles fill about 80% of the pane's width.
 - Straight on. Bubbles keep their real sides (Peter left, You right).
-- Cut off on purpose: the composer, the session header, the thoughts toggle, the round list. The top edge sits just above the Practice chip, so it's clearly inside a session.
+- Cut off on purpose: the composer, the thoughts toggle, the expanded session panel and its Sessions list, the bar's chevron (the right side of the bar runs off the frame). The top edge sits just above the session bar, so it's clearly inside a training session.
 
 ### Layout
 Visual **left**, text right. Pane bleeds off the top and left.
@@ -108,7 +108,7 @@ Amber (Peter's `--color-speaker-2` `#d97706`) is the only colour, on his label o
 - Peter's avatar or any face.
 - The discipline card picker (it's the film's, and it's a second idea).
 
-**Alt text:** “A practice round with an AI playing Peter Ondrus. He says ‘Honestly, the price is still the problem.’ After the seller asks for Thursday or Friday, he answers ‘Thursday. 10 am.’”
+**Alt text:** “A training session, Close drill — Peter Ondrus, with an AI playing Peter. He says ‘Honestly, the price is still the problem.’ After the seller asks for Thursday or Friday, he answers ‘Thursday. 10 am.’”
 
 ---
 
@@ -122,31 +122,35 @@ Amber (Peter's `--color-speaker-2` `#d97706`) is the only colour, on his label o
 ### What is shown
 - Label (muted, 12 px): **Real close rate** (the app's own label for the closed-or-lost rate in `src/lib/statistics/index.ts`; plain “Close rate” in the app also counts not-qualified leads, so it would contradict the line below). “The weekly look back” is copy language for the text column, not a UI label.
 - The number: **48%** (Geist 600, the one display size in the set, tabular, `#ededed`, no colour)
-- Directly under it (muted, 15 px): **Only calls you marked closed or lost · 11 of 23**
-- Under that, one quiet line, dimmer still (`#9ca3af` at 60%): **Practice rounds not counted**
+- That is all the pane holds: it is exactly the app's stat widget (`StatWidget`: a label and a value), nothing added.
+- **Outside the pane**, as a caption directly under its bottom edge, left-aligned with the label (Geist 400, 13 px, `#f5f5f7` at 55%): **Only calls you marked closed or lost · 11 of 23**
+- Under that, one quieter caption line (`#f5f5f7` at 40%): **Training sessions not counted**
 - **Illustrative data** note outside the pane, bottom right.
+
+The two captions are the honesty beat, but they are the page speaking, not the app, so they never sit inside the pane (the app's widget has no such lines; staging them inside would fake UI). “Training”, not “practice”: that's the app's own word for these calls.
 
 11 of 23 is 47.8%, which rounds to 48%. The numbers must agree.
 
 ### Crop and framing
-- The tightest of the four: the number and its two lines sit dead centre in a pane that's mostly black space. The pane is cropped so only its left edge and corners show; it bleeds off the right.
+- The tightest of the four: the label and number sit centred in a pane that's mostly black space, with the two captions just below it on the stage. The pane is cropped so only its left edge and corners show; it bleeds off the right.
 - Straight on.
-- Cut off on purpose: every other stat, the Rounds list, the chart, the page around it.
+- Cut off on purpose: every other stat, the session list, the chart, the page around it.
 
 ### Layout
 Visual **right**, text left. Pane bleeds off the right.
 
 ### Mood
 No colour at all: white number, grey words, on near-black. Its restraint *is* the message (it refuses to flatter). The bloom is white at 8%, behind the number only.
-**Motion (once):** the number counts up from 0 to 48 (ease-out, tabular, ~900 ms); the “Only calls you marked…” line fades in 200 ms **after** it lands, so the honesty arrives as the second beat.
+**Motion (once):** the number counts up from 0 to 48 (ease-out, tabular, ~900 ms); the “Only calls you marked…” caption fades in 200 ms **after** it lands, so the honesty arrives as the second beat.
 
 ### Leave out
 - **“was 31%”** and the rising six-week line. A before/after is allowed only if the app can produce it (gate in `03`); the film's 31 → 48 is the film's.
 - Any day name (it's “the weekly look back”, never Friday).
 - Green, arrows, up-ticks, trophies, confetti.
-- Any link to the practice win in #2 beyond the one dim line.
+- Any link to the practice win in #2 beyond the one dim caption.
+- Any line or note inside the pane besides the label and the number.
 
-**Alt text:** “Real close rate 48%. Only calls you marked closed or lost, 11 of 23. Practice rounds are not counted. Illustrative data.”
+**Alt text:** “Real close rate 48%. Only calls you marked closed or lost, 11 of 23. Training sessions are not counted. Illustrative data.”
 
 ---
 
@@ -159,10 +163,10 @@ No colour at all: white number, grey words, on near-black. Its restraint *is* th
 
 ### What is shown
 - The seller's message: “Am I ready for Zdenek?” (`@Coach` mention left out to keep it human; the question alone is the beat.)
-- Under it, one chip, **solid** accent border, small doc glyph: **Close drill — Peter Ondrus · Round 3**
+- Under it, one chip as the app's `TagChip` draws a tagged training session: **solid** accent border, the session's discipline icon, its name **Close drill — Peter Ondrus** (the same session #2 shows), and the chip's small × in muted grey. No round or session number: the chip shows only the name.
 - Coach's reply, under the app's 20 px single-letter avatar glyph (**C**, no face, as `AgentAvatar` draws an agent with no photo) and the name **Coach**:
   - “Ask for the date before he asks for a discount.”
-  - A muted source line under it: *Your line: “Thursday or Friday?”* (the chip already says which round; don't say it twice)
+  - A muted source line under it: *Your line: “Thursday or Friday?”* (the chip already names the session; don't say it twice)
 
 The reply doesn't say “Yes.” and doesn't grade progress (both cut in `03`: no confident yes it can't back, and #3 alone owns proof). It quotes a real round, which is the gate.
 
@@ -184,13 +188,14 @@ Blue accent `#2563eb` is the only colour, on the chip border only. A soft blue b
 - The glass blur and the Progress view behind the dock (they'd make it a screenshot).
 - A typing indicator, voice icon, or suggested replies.
 
-**Alt text:** “The seller asks ‘Am I ready for Zdenek?’. The coach has read Close drill — Peter Ondrus, round 3, and answers ‘Ask for the date before he asks for a discount.’”
+**Alt text:** “The seller asks ‘Am I ready for Zdenek?’. The coach has read the training session Close drill — Peter Ondrus, and answers ‘Ask for the date before he asks for a discount.’”
 
 ---
 
 ## Checks before this ships
 - [ ] Each visual shows one idea and one coloured focal point.
 - [ ] No visual shows a title bar, sidebar, call list or full page; each pane bleeds off at least one edge.
-- [ ] Names and numbers match across the four: Peter Ondrus, Zdenek Neumann, 38:10, Round 3, 48% = 11 of 23.
-- [ ] #2 carries “Practice · Round 3” and no booking marker; #3 names no day and shows no before/after.
+- [ ] Names and numbers match across the four: Peter Ondrus, Zdenek Neumann, 38:10, the session name “Close drill — Peter Ondrus” (#2 bar = #4 chip), 48% = 11 of 23.
+- [ ] Only labels the app really draws appear inside a pane: no “Practice”, “Round” or “· AI”; the app's words are Training and Session.
+- [ ] #2 shows the session bar and no booking marker; #3's pane holds only label + number (captions sit outside), names no day and shows no before/after.
 - [ ] Reduced motion shows final frames only; every visual has its alt text.

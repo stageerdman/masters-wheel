@@ -87,3 +87,15 @@ Jony must still fix:
 3. **#2 + #4:** use the app's words, **Training** and **Session N**, not Practice and Round. Update `Round 3` in #4's chip and in the "Checks before this ships" list so all four agree.
 
 When those three are in, send it back and I'll sign it.
+
+---
+
+## Integration (Columbo, captain): the three fixes are in `04`
+
+All three were small label fixes, so I made them while integrating instead of sending them back. I checked each against the app code first:
+
+1. **#3:** the pane now holds only `Real close rate` + `48%`, exactly what `StatWidget` draws. Both lines moved out of the pane as captions under its bottom edge (option a). "Practice rounds not counted" became **Training sessions not counted**.
+2. **#2:** the made-up chip is gone. The practice cue is now the roleplay's real collapsed session bar (`RoleplayHero`: dot + session name), showing the faked session name **Close drill — Peter Ondrus**. Sellers name their own sessions, so the name is honest dummy data. Peter's label is just `Peter Ondrus` (`persona.name`).
+3. **#2 + #4:** no "Practice" or "Round" anywhere inside a pane. #4's chip follows `TagChip` for a training session: discipline icon, the session name **Close drill — Peter Ondrus** (the same session as #2), and the muted ×. No number, because the chip shows only the name. The alt texts, the Data row and the ship checklist now agree.
+
+**Status: clean. Ready for quality review.**
