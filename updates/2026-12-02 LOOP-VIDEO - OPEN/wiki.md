@@ -12,6 +12,16 @@ Lasting decisions and lessons for the loop video. The shot list itself is in `do
 - **Silent.** It has to work muted on a booth screen or a social feed.
 - **Format:** ProRes 422 HQ `.mov`, 1920×1080, 30 fps, 30.0 s, captured at 2× for sharp push-ins.
 
+## v2 decisions (2026-12-02, Steve), after the user rejected v1
+These override the v1 decisions above wherever they clash.
+- **Night mode everywhere.** Stage is pure black; the app is captured with `prefers-color-scheme: dark`. The cave wallpaper is cut (warm brown, not night).
+- **One fixed window on black.** The app sits in a 1536×864 window that never moves; only its content changes. This is what makes the film calm.
+- **Camera locked off, two zooms only:** Z1 on the *Take it to training* button (the story's hinge), Z2 on the 48% close rate (the proof). Never zoom out; go back to wide with a hard cut. Lesson from v1: a move on every cut reads as a hallucination, not as energy.
+- **Story = training.** Lost call → what to train → Take it to training → pick a card → roleplay with AI Peter → close rate up → ask the coach. Victory Wall is cut from the film.
+- **Line:** *Every call becomes practice.* Words are an ad, not a manual: cards (88 px) and supers (40 px) in Geist 600, five words max, in the black space, never on the UI.
+- **Simulated screens are fine** (*What to train* + button, card picker, Progress view) when the app doesn't have them yet, but they must be built from the app's own tokens and components. The invented numbers carry a quiet "Illustrative data" footnote.
+- **Seam is black to black.**
+
 ## Build decisions (2026-12-02, Shutter)
 - **Stills + compositor, not screen recordings.** Each storyboard state is a 2× still of the real UI. The motion (camera, cursor, crossfades) is rendered frame by frame in Chromium (`presentation/loop-video/rig/compose.html`), so a re-render always gives the same frames.
 - **The committed .mov is H.264;** the ProRes HQ master stays in the gitignored `build/` (455 MB is over GitHub's 100 MB file limit). To rebuild both: `node presentation/loop-video/rig/compose.mjs`. Needs ffmpeg at `/opt/homebrew/bin/ffmpeg`.

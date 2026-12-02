@@ -1,5 +1,7 @@
 # Loop video — v1
 
+> **Superseded by `update v2.md`.** The user rejected v1's video; the storyboard is now v2 (night mode, calm camera, training story).
+
 Feature **f-presentation-loop-video-5** ("Presentation: Loop video").
 Lead: Steve (concept, story, bar). Capture and build: Shutter.
 

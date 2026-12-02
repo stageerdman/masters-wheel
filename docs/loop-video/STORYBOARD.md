@@ -1,25 +1,34 @@
-# Master's Wheel — 30-second loop: storyboard
+# Master's Wheel: 30-second loop, storyboard v2 (night)
 
 Owner: Steve (creative). Builder: Shutter (capture, edit, export).
-Roadmap: `updates/2026-12-02 LOOP-VIDEO - OPEN/update v1.md`.
-**This file is the brief.** If something here can't be done, ask Steve before you work around it.
+Roadmap: `updates/2026-12-02 LOOP-VIDEO - OPEN/update v2.md`.
+**This file is the brief.** It replaces v1 completely (v1 is in git history at `0e2eeb5`). If something here can't be done, ask Steve before you work around it.
+
+---
+
+## 0. Why v2
+
+The user rejected v1. Three reasons, and they drive every rule below:
+1. **Too bright.** v1 used light app screens. v2 is **night mode, start to finish.** Every frame is black or the app's dark theme.
+2. **The camera felt like a hallucination.** v1 zoomed in and out on almost every cut. v2 keeps the camera **still**. It zooms exactly **twice**, on purpose, and never zooms out (§4).
+3. **Wrong story.** v1 was a tour of features. v2 tells one story: **a call that didn't close becomes a practice session with that same client.** It's an ad, so the words carry it: big, bold, few (§5).
 
 ---
 
 ## 1. The idea
 
-**Headline (the one line):** *Every call makes you better.*
+**The line:** ***Every call becomes practice.***
 
-**Who it's for:** salespeople and coaches who record their calls and never rewatch them, because rewatching an hour of yourself is painful. Master's Wheel does the watching for them. It turns each call into a transcript, a score, your best moments as clips, and the next thing to practise.
+**Who it's for:** salespeople who just lost a deal and know they'll make the same mistake again, because nobody practises on real clients. Master's Wheel lets them do exactly that.
 
-**The story in one breath:** a call goes in → the app reads it → it shows you where you won → it tells you what to practise → the numbers go up → back to the wheel.
+**The story in one breath:** a call didn't close → drop it in → the app reads every word and finds what cost you the deal → *Take it to training* → pick what to train → practise it live with an AI that plays **that client** → your close rate goes up → ask the coach if you're ready for the next one.
 
-**Three beats the viewer must remember**
-1. **Drop in a call.** It reads it for you (transcript, scorecard).
-2. **See your wins.** Your best moments, quoted and replayable (Victory Wall, the hero of the film).
-3. **Know what to practise.** The coach names it, you drill it, the numbers move.
+**Three things the viewer remembers**
+1. **It finds the miss.** Drop in a call and you see exactly what to train.
+2. **You rehearse with the real client.** An AI plays Peter and pushes back the way he did.
+3. **It shows in the numbers.** Close rate 31% → 48%.
 
-**Tone:** quiet confidence. It feels like an Apple product film, not a tutorial: real screens, slow precise camera moves, cuts on action, lots of air. Light app screens framed by the dark cave and bronze world of the brand, which opens and closes the loop.
+**Tone:** an Apple product ad at night. Pure black, one quiet window, bold white words. Calm and sure of itself. Stillness, not motion, makes it feel expensive.
 
 ---
 
@@ -28,56 +37,251 @@ Roadmap: `updates/2026-12-02 LOOP-VIDEO - OPEN/update v1.md`.
 | | |
 |---|---|
 | Length | **30.0 s exactly** (900 frames) |
-| Frame rate | 30 fps delivery (capture at 60 fps for smooth moves) |
-| Size | 1920×1080 delivery. Capture the UI at device scale 2 (3840×2160) so camera push-ins stay sharp. Also export a 4K master if clean |
-| Codec | **ProRes 422 HQ, `.mov`** |
-| Audio | None (silent, or a silent track if a player needs one). It must work muted |
-| Loop | Seamless: frame 900 = frame 1 (see §4) |
-| Theme | App screens in **light** theme. Main Menu, Training picker and end card are the dark brand world, as the app already draws them |
-| File | `presentation/loop-video/masters-wheel-loop.mov` (keep sources and fixtures next to it) |
+| Frame rate | 30 fps |
+| Size | 1920×1080. If it renders clean, also a 3840×2160 master |
+| Codec | ProRes 422 HQ `.mov` master (gitignored `build/`), H.264 High `.mov` committed (GitHub's 100 MB limit, same as v1) |
+| Audio | None. It must work muted |
+| Loop | Seamless: frame 1 and frame 900 are both pure black `#000000` (§6) |
+| Theme | **Dark everywhere.** Capture the app with `prefers-color-scheme: dark` (Playwright `colorScheme: 'dark'`). Simulated screens use the same dark tokens (§3) |
+| File | `presentation/loop-video/masters-wheel-loop.mov` (it replaces v1; sources stay in `rig/`) |
 
 ---
 
-## 3. Visual rules (apply to every shot)
+## 3. The look
 
-- **Real screens only.** Render the real app UI (`npm run dev` with fixture data, Tauri calls stubbed). No hand-drawn mock-ups. Hide the Next dev badge and keep construction outlines off (`--construction-outlines: 0`).
-- **Camera:** each shot gets *one* move at most: a slow push-in (scale 1.00 → 1.04–1.08) or a gentle pan toward the action. Easing `cubic-bezier(0.2, 0, 0, 1)` (the app's own curve). No shake, no rotation, no 3D tilt of the UI.
-- **Cursor:** standard macOS arrow, ~1.25× size so it reads on a phone. It travels in smooth curves, never in straight robot lines, and settles 4 frames before a click. A click is a 90 ms dip to 0.9 scale. No click circles or ripples.
-- **Cuts:** hard cuts on action (a click lands, then cut). Only three soft transitions in the whole film: the push-through at 2.5 s, the light-to-dark cut at 21.5 s (a hard cut, used on purpose for contrast) and the dissolve to the end card at 27.0 s.
-- **Supers (on-screen words):** only 3, plus the end line. Font: Geist (the app's font), weight 500. White at 92% opacity with a soft shadow (0 2px 24px rgba(0,0,0,.35)), bottom-left, safe margin 96 px, size 44 px at 1080p. They fade in over 300 ms, hold, then fade out over 200 ms. They never sit on top of the action.
-- **Color:** no color grading on app screens. The only red in the film is the medallion's gem at the end.
-- **Text on screen must be readable** on a laptop at full screen. If a line is too small, push the camera in rather than shrinking the copy.
+### The stage
+- **Background:** pure black `#000000`, always. No wallpaper, no gradient, no cave. (v1's cave is cut.)
+- **The window:** the app sits in one floating window, **1536×864 px** (80% of the frame), centred left to right, **top edge at y = 72**. That leaves a **144 px black band at the bottom** for the supers.
+  - Corner radius 14 px, 1 px border `#262626` (the app's dark `--color-border`), no drop shadow (a shadow on black shows as a grey smear).
+  - Window surface is the app's dark `--color-surface` `#0a0a0a`, so the window reads as a near-black pane on true black. That's the look.
+  - **The window never moves, resizes or slides.** Between shots only its *content* changes. This one rule is what makes v2 calm.
+- **Capture size:** render the app at a CSS viewport of **1280×720** with `deviceScaleFactor: 3` (a 3840×2160 still), then show it in the 1536×864 window. The UI appears 1.2× larger than life, so text reads on a laptop, and there's enough pixel headroom for the 1.8× zoom. If a layout breaks at 1280×720, use 1440×810 at `deviceScaleFactor: 2.67` and tell Steve.
 
----
+### Dark tokens (the only colours on app screens)
+From `src/app/globals.css`, dark scheme: surface `#0a0a0a`, text `#ededed`, muted `#9ca3af`, border `#262626`, accent `#2563eb`. Rating, status and speaker colours as the app defines them. Simulated screens (§7, marked **SIM**) use only these tokens, Geist, and the app's existing components where they exist. A simulated screen must be indistinguishable from a real one. Copy the neighbouring real element's spacing, radius and type size.
 
-## 4. The loop seam
+### Words on screen
+Two kinds, and nothing else:
 
-- **Frame 1** = the Main Menu cave wallpaper (`public/main-menu-background.jpg`), full-bleed, at scale 1.00, with **no UI** on it.
-- **Frame 900** = the same image, same scale, no UI. The end card fades fully out by 29.6 s and the last 0.4 s holds the bare cave, so the loop has no jump.
-- The lamp in the wallpaper can have a very subtle light breathing (±3% brightness, 4 s sine) across the whole film, matched at the seam. Optional; cut it if it looks fake.
-
----
-
-## 5. Fixture data (fake everything the shots need)
-
-Real clients **Peter Ondrus** and **Zdenek Neumann** are cleared for use. They have no video, so everything below is invented. On-screen copy is in **English**, even if their real transcripts are in another language. Never show any other real client name, email or amount.
-
-**Space:** `Sales` (SpaceSwitcher, top right of Main Menu).
-
-**Performance Review list** (newest first; human dates as the app renders them):
-| Title | Date | State glyph |
+| | **Card** | **Super** |
 |---|---|---|
-| Peter Ondrus — Discovery call | Today | (none at first, it's just been dropped) |
+| Where | Full black frame, no window, text dead centre | Centred in the 144 px bottom band, under the window (baseline at y = 1012) |
+| Type | Geist 600, **88 px**, letter-spacing −0.025em, line-height 1.05 | Geist 600, **40 px**, letter-spacing −0.015em |
+| Colour | `#f5f5f7` | `#f5f5f7` |
+| In | Fade 0 → 1 over 300 ms with an 8 px rise | Fade 0 → 1 over 250 ms with a 6 px rise |
+| Out | Fade to 0 over 250 ms, no movement | Fade to 0 over 200 ms, no movement |
+| Rule | One line. Never more than 5 words | One line. Never more than 5 words. On screen for at least 1.2 s |
+
+- Supers never sit on the window, and never over the action.
+- Curly apostrophes and quotes (’ “ ”), em dashes (—). No full stop on a super unless shown below; every card ends with a full stop.
+
+### Cursor
+Standard macOS arrow, 1.25× size, white with its dark outline (it's night). It travels in smooth curves, settles 4 frames before a click; a click is a 90 ms dip to 0.9 scale. No ripples. It's hidden in the cards, the roleplay typing and the end card.
+
+---
+
+## 4. The camera (the most important section)
+
+**Default: locked off.** No push-ins, no drift, no pans, no Ken Burns. The window is still.
+
+**Cuts:** hard cuts, landing on action (a click lands, cut). Only two other transitions exist:
+- **Card ↔ window:** a card's text fades out to pure black, then the window **fades up from black over 250 ms**. Going into a card, the window hard-cuts to black.
+- **End:** a hard cut to black, then the end card fades in (§7, shot 11).
+
+**Zoom is allowed exactly twice in the whole film:**
+
+| | When | What | Why |
+|---|---|---|---|
+| **Z1** | Shot 5, 9.4–10.6 s | Push from 1.00 to **1.60**, centred on the **Take it to training** button | It's the hinge of the story: the moment a lost call becomes practice. The zoom says “this button is the product” |
+| **Z2** | Shot 9, 21.2–22.4 s | Push from 1.00 to **1.80**, centred on the **48%** close-rate number | It's the payoff. The number is the proof, so we put it in the viewer's face and hold it |
+
+Zoom rules:
+- The whole stage scales (window and all) around the target's centre. The window edges leave the frame. That's fine.
+- One move, one curve: `cubic-bezier(0.45, 0, 0.2, 1)` (gentle in, gentle out), 1.2 s. Then **hold still**.
+- **Never zoom out.** We go back to wide only with a hard cut to the next shot.
+- No zoom on a cut, no zoom on a card, no zoom anywhere else. If a shot feels dead without a move, the shot is wrong; tell Steve, don't add a move.
+
+**Motion inside the window is allowed**, because it's the app's own: rows sliding in, transcript lines cascading, chat bubbles rising 12 px as they arrive, typing dots, a card flipping, a number counting. Use the app's real animations where they exist, and its easing `cubic-bezier(0.2, 0, 0, 1)` where you build one.
+
+---
+
+## 5. The script (all the words in the film)
+
+Read in order, the words alone tell the story:
+
+1. **One call didn’t close.** (card)
+2. Drop it in (super)
+3. Every word, read (super)
+4. Every miss, found (super)
+5. *[Take it to training]* (the button itself, Z1, no super)
+6. Pick what to train (super)
+7. **Same client. Second chance.** (card)
+8. AI plays Peter. You close. (super)
+9. *[31% → 48%]* (the number itself, Z2, no super)
+10. Ask anything (super)
+11. **Master’s Wheel** · *Every call becomes practice.* (end card)
+
+---
+
+## 6. The loop seam
+
+- **Frame 1** (0.000 s) = pure black `#000000`. Card 1's text starts fading in at 0.30 s.
+- **Frame 900** (29.967 s) = pure black. The end card is fully gone by 29.50 s; the last 0.5 s is pure black.
+- Black → black, so the loop has no seam at all.
+
+---
+
+## 7. Shot list
+
+Times are seconds from the loop start. Total 30.0 s, eleven shots.
+
+| # | Time | Dur | Shot | Words | Camera |
+|---|---|---|---|---|---|
+| 1 | 0.0–2.0 | 2.0 | Card | **One call didn’t close.** | n/a |
+| 2 | 2.0–4.6 | 2.6 | Drop the call in | Drop it in | locked |
+| 3 | 4.6–6.6 | 2.0 | Transcript | Every word, read | locked |
+| 4 | 6.6–9.0 | 2.4 | What must be trained | Every miss, found | locked |
+| 5 | 9.0–11.2 | 2.2 | **Take it to training** | (none) | **Z1** |
+| 6 | 11.2–13.8 | 2.6 | Pick from cards | Pick what to train | locked |
+| 7 | 13.8–15.2 | 1.4 | Card | **Same client. Second chance.** | n/a |
+| 8 | 15.2–20.4 | 5.2 | **Live roleplay with AI Peter** (hero) | AI plays Peter. You close. | locked |
+| 9 | 20.4–23.4 | 3.0 | Close rate goes up | (none) | **Z2** |
+| 10 | 23.4–26.6 | 3.2 | Chat with the coach | Ask anything | locked |
+| 11 | 26.6–30.0 | 3.4 | End card | **Master’s Wheel** / Every call becomes practice. | locked |
+
+---
+
+### Shot 1: Card · 0.0–2.0
+Pure black. **One call didn’t close.** fades in at 0.30 (done 0.60), holds, fades out 1.55–1.80. Black until 2.0.
+
+### Shot 2: Drop the call in · 2.0–4.6 · real screen
+**Screen:** Performance Review (dark), three columns. The list shows the §8 rows *without* Peter's. Hero shows the Zdenek record.
+- 2.00–2.25 The window fades up from black.
+- 2.30 A file icon labelled `Peter Ondrus — Discovery call.mp4`, held by the cursor, enters from the **bottom-right black margin**, outside the window, and travels into it. (The black space is the stage, so use it.)
+- 2.90 The app's drop-zone highlight appears.
+- 3.30 Drop. The new row **Peter Ondrus — Discovery call · Today** slides into the top of the list (the other rows ease down, 240 ms) and is selected. Hero switches to Peter, and the call video shows its first frame (the two dark tiles **PO** / **You** from v1's `make-call-video.mjs`).
+- Super **Drop it in** 2.60–4.30.
+- **Cut 4.6** on the cursor's click on the **Transcript** bookmark.
+
+### Shot 3: Transcript · 4.6–6.6 · real screen
+**Screen:** same page, Detail pane on **Transcript**. No progress screens (that's v1's detour); we land on the result.
+- 4.60–6.10 The transcript lines (§8) cascade in, one every 220 ms, speaker colours on. *You* in `--color-speaker-1`, *Peter Ondrus* in `--color-speaker-2`.
+- Super **Every word, read** 4.90–6.40.
+- **Cut 6.6** on the click on the **Scorecard** bookmark.
+
+### Shot 4: What must be trained · 6.6–9.0 · real screen + SIM block
+**Screen:** Scorecard pane (dark) for Peter.
+- 6.60 Rows fade in top to bottom, 70 ms stagger: Opening Great · Discovery Great · Value Good · Objection handling Outstanding · **Close Poor**.
+- 7.20 The **Close · Poor** row expands (the app's own expand): moment **[38:10]**, reasoning *“The call ended without a booked next step.”*
+- 7.60 **SIM:** under the rows, a short block slides up 8 px and fades in, styled like the Scorecard's own summary line:
+  - Label (micro, muted): **WHAT TO TRAIN**
+  - Line (body): **Booking the next step**
+  - Under it, the app's primary button: **Take it to training** (accent `#2563eb` fill, white label, the app's standard button radius and padding).
+- Super **Every miss, found** 7.00–8.80.
+- No cut. Shot 5 is the same frame continuing.
+
+### Shot 5: Take it to training · 9.0–11.2 · Z1
+**Screen:** the same frame as shot 4's end.
+- 9.00 The cursor drifts toward the button.
+- **9.40–10.60 Z1:** push 1.00 → 1.60, centred on the button. The cursor arrives and rests on it at 10.40 (the button shows its real hover state).
+- 10.60–10.80 Hold.
+- 10.80 Click (button press state).
+- 10.80–11.20 Hold the pressed frame. **Hard cut at 11.2** to shot 6 at 1.00 scale. No zoom out.
+
+### Shot 6: Pick what to train · 11.2–13.8 · SIM (built from DisciplinePicker)
+**Screen:** the Training Room's dark gilded card picker look (`DisciplinePicker`'s cabinet-select: bronze chrome, gilded trading cards, the 3D flip) **inside the window**. Heading (Geist, cream `--discipline-cream`): **What do you want to train?** Small line under it (muted): *From Peter Ondrus — Discovery call*.
+Four cards, built from the call, each with a title and its source moment:
+
+| Card | Source line on the card |
+|---|---|
+| **Book the next step** | Close · Poor · 38:10 |
+| **Hold the price** | Value · Good · 14:32 |
+| **Name the cost** | Discovery · Great · 00:29 |
+| **Open with their world** | Opening · Great · 00:04 |
+
+- 11.20 The cards are already dealt (no deal animation, we land on the result of the click).
+- 11.70 The cursor moves to **Book the next step**.
+- 12.30 Click. The card does the app's real 3D flip; its back shows the drill line *“Let’s put 20 minutes in the calendar now. Thursday or Friday?”*
+- 13.00 The app's gold confirm flash on the chosen card.
+- Super **Pick what to train** 11.50–13.40.
+- **Hard cut 13.8** to black.
+
+### Shot 7: Card · 13.8–15.2
+**Same client. Second chance.** In at 13.85 (done 14.15), hold, out 14.85–15.10. Black until 15.2.
+
+### Shot 8: Live roleplay with AI Peter · 15.2–20.4 · real screen (hero)
+**Screen:** the real `ChatRoleplaySession` (dark), live round. The Hero is collapsed to its one line: green set-up dot + **Close drill — Peter Ondrus**. The chat is the main thing in the frame; give it the window's width. The persona's speaker label reads **Peter Ondrus · AI**; the trainee's reads **You**. Thoughts are hidden (eye closed; no thought markers on these messages).
+
+This must read like a **real conversation**: bubbles arrive one at a time, Peter's replies come after the app's real three-dot thinking indicator, and the composer shows each of *your* lines being typed before Send.
+
+| Time | What appears |
+|---|---|
+| 15.20 (already on screen) | **Peter Ondrus · AI:** “Honestly, the price is still the problem.” |
+| 15.45–16.35 | Your line types into the composer (fast, steady; no cursor). Send at 16.35 and it rises into the chat: **You:** “Fair. You said onboarding costs you two hires. Put the price next to that.” |
+| 16.45–17.15 | Peter's thinking dots |
+| 17.15 | **Peter Ondrus · AI:** “…Put that way, it’s cheaper than waiting.” |
+| 17.40–18.20 | Types, sends: **You:** “Then let’s book 20 minutes. Thursday or Friday?” |
+| 18.30–18.90 | Peter's thinking dots |
+| 18.90 | **Peter Ondrus · AI:** “Thursday. 10 am.” |
+| 19.30 | **SIM:** a quiet centred marker under the last bubble, styled like the app's system notes: ✓ **Next step booked** (in `--color-status-closed`) |
+| 19.30–20.40 | Hold, so the whole exchange can be read |
+
+- Super **AI plays Peter. You close.** 15.50–17.30 (early, so it doesn't fight the chat for the eye later).
+- **Hard cut 20.4** to shot 9.
+
+### Shot 9: Close rate goes up · 20.4–23.4 · SIM · Z2
+**Screen (SIM):** a **Progress** view in the Training Room's Detail area, dark tokens only.
+- Left, a short list, **Rounds** (heading style as the app's "Sessions" title):
+  - Round 1 · Close **Poor** (rating pill)
+  - Round 2 · Close **Good**
+  - Round 3 · Close **Great**
+- Right, the stat block: label **Close rate** (label size, muted) and the number **48%** (very large: Geist 600, the size of three headings stacked, tabular figures), with **was 31%** under it (muted), and a thin six-week line chart (1.5 px, `--color-accent`) rising from 31 to 48 with a small dot marking *Started training*.
+- 20.40–21.20 The pills fade in (70 ms stagger), the line draws left to right, and the number counts 31 → 48 (ease-out, tabular, no jitter). The count must **finish by 22.20**.
+- **21.20–22.40 Z2:** push 1.00 → 1.80, centred on **48%** (*was 31%* stays in frame under it).
+- 22.40–23.40 Hold still, a full second on the money frame.
+- Footnote (screen space, not zoomed): **Illustrative data** in the bottom band's right corner, Geist 400, 14 px, `#f5f5f7` at 40%, 20.60–23.30. It's an ad with invented numbers; we say so, quietly.
+- **Hard cut 23.4** to shot 10 at 1.00 scale.
+
+### Shot 10: Chat with the coach · 23.4–26.6 · real screen
+**Screen:** shot 9's Progress view, wide, softened behind the real floating **AI Assistant** in its centre dock (dark glass, the app's blur). Dedicated chat with the agent **Coach** (portrait avatar, as in v1).
+- 23.40 The composer holds `@Coach Am I ready for Zdenek tomorrow` with no question mark yet. The **?** types in, Enter at 23.70. `@Coach` renders as the accent mention.
+- 23.80 The tag chip **Peter Ondrus — Discovery call** turns from dashed to solid (the coach has read the call). If the chip can't be made solid with real state, keep it dashed rather than fake it, and tell Steve.
+- 24.00–25.60 The reply streams under Coach's name:
+  > **Yes.** Your close went from Poor to Great in three rounds.
+  > Ask Zdenek for the date before he asks for a discount.
+- Super **Ask anything** 24.20–26.00.
+- 25.60–26.60 Hold for reading. **Hard cut 26.6** to black.
+
+### Shot 11: End card · 26.6–30.0
+Pure black.
+- 26.90 The **Master's Wheel medallion** (`public/masters-wheel-logo.png`, black removed with a clean mask, no square edge or halo), 260 px tall, centred slightly above middle, fades 0 → 1 with a 12 px rise over 600 ms.
+- 27.30 Wordmark **Master’s Wheel** under it (Geist 600, 44 px, letter-spacing −0.01em, cream `#cdbf9e`).
+- 27.60 The line **Every call becomes practice.** (Geist 500, 30 px, `#f5f5f7` at 80%).
+- **The surprise, 27.90:** the medallion's red gem glows once, slowly (bloom 0 → 24 px → 8 px over 900 ms), as if the wheel just turned a notch. The only red in the film.
+- 28.80–29.50 Everything fades out together.
+- 29.50–30.00 Pure black. **Loop.**
+
+---
+
+## 8. Fixture data
+
+Peter Ondrus and Zdenek Neumann are the only real names allowed on screen. Everything about them here is invented. All copy in English. Reuse v1's rig fixtures (`presentation/loop-video/rig/fixtures.mjs`) where they match; the changes from v1 are marked **new**.
+
+**Space:** `Sales`.
+
+**Performance Review list** (newest first):
+| Title | Date | State |
+|---|---|---|
+| Peter Ondrus — Discovery call | Today | (none, just dropped) |
 | Zdenek Neumann — Intro call | Mon 30 Nov | Postponed |
 | Northwind Logistics — Demo | Fri 27 Nov | Closed |
 | Elena Varga — Renewal | Thu 26 Nov | Closed |
 | Tomas Hruby — Pricing call | Tue 24 Nov | Failed |
 | Brightline Studio — Discovery | Mon 23 Nov | Not qualified |
-| Practice — Cold open drill | Fri 20 Nov | Training |
 
-**Hero video for Peter (fake):** there is no real footage and we never show fake faces. Make a clean 1080p "video call" clip: two dark tiles side by side, initials **PO** and **You** in Geist, and a soft voice-activity ring that pulses on whoever is "talking". About 40 minutes long in metadata; we only show a few seconds. It must look like a calm, real recording, not a cartoon.
+**Call video:** v1's abstract two-tile clip (PO / You, voice rings). Never fake faces.
 
-**Transcript (Peter, first lines shown):** speaker 1 = **You** (`--color-speaker-1`), speaker 2 = **Peter Ondrus** (`--color-speaker-2`).
+**Transcript (Peter):** the six v1 lines, unchanged:
 ```
 [00:04] You — Peter, thanks for making the time. How's the team settling into the new office in Brno?
 [00:11] Peter Ondrus — Honestly? Chaos, but good chaos. We doubled in a year.
@@ -87,185 +291,43 @@ Real clients **Peter Ondrus** and **Zdenek Neumann** are cleared for use. They h
 [00:36] Peter Ondrus — …I've never put a number on it. Probably two hires' worth of time.
 ```
 
-**Scorecard (Peter):**
-| Criterion | Rating |
-|---|---|
-| Opening | Great |
-| Discovery | Great |
-| Value | Good |
-| Objection handling | **Outstanding** (animated glow) |
-| Close | Poor |
+**Scorecard (Peter):** Opening Great · Discovery Great · Value Good · Objection handling Outstanding · Close **Poor**.
+**new:** Close row expanded: moment **[38:10]**, reasoning *“The call ended without a booked next step.”*
 
-Summary line under the rows: *"Excellent discovery and a textbook objection save; the call ended without a booked next step."*
-Expanded row (Objection handling): moment **[14:32]**, reasoning: *"Peter pushed back on price at [14:32]; you put the cost next to the hours he had already named, and he moved on to timelines."*
+**new: What to train (SIM block):** WHAT TO TRAIN / Booking the next step / button **Take it to training**.
 
-**Victory Wall (Peter), 3 wins, count label "3 wins":**
-| # | Type | Time | Clip | Quote | Why |
-|---|---|---|---|---|---|
-| w1 | Rapport | 00:04 | 00:00–00:20 | "How's the team settling into the new office in Brno?" | Opened with his world, not your pitch. |
-| w2 | Great question | 00:29 | 00:17–00:48 | "If nothing changes by March, what does that cost your team?" | Made the cost of waiting his own number. |
-| w3 | Objection handled | 14:32 | 14:10–15:05 | "Fair. Let's put the price next to the hours you just told me you lose." | Turned price into his own math. |
+**new: Training cards:** the four in shot 6. Chosen: **Book the next step**; card back: *“Let’s put 20 minutes in the calendar now. Thursday or Friday?”*
 
-**Agent:** `Coach`, with an uploaded portrait avatar (a neutral illustrated or abstract avatar, not a real person's photo).
+**new: Training session:** `Close drill — Peter Ondrus`, discipline Chat Roleplay, set up (green dot), live round = Round 3. Messages exactly as the shot 8 table.
 
-**Chat (floating AI Assistant, centre dock):**
-- Tag chip: **Peter Ondrus — Discovery call**. It starts suggested (dashed) and turns active (solid accent) as the reply starts.
-- User: `@Coach What should I work on before Zdenek tomorrow?`
-- Coach (streams in):
-  > **Your close.** With Peter you asked 14 strong questions, then ended without a date.
-  > Drill this one line before Zdenek:
-  > *"Let's put 20 minutes in the calendar now — Thursday or Friday?"*
+**new: Progress (SIM):** Rounds 1/2/3 → Close Poor / Good / Great. Close rate **48%**, was **31%**; six weekly points: 31, 30, 33, 39, 44, 48, with the *Started training* dot on week 3.
 
-**Training Room:** new session `Close drill — Zdenek`, discipline **Frame Drills**. One drill whose frame text is the Coach's line above, timer **10:00**.
+**Agent:** `Coach`, the v1 neutral portrait avatar.
 
-**Analytics (Main Menu, date range "This month"):**
-| Widget | Value |
-|---|---|
-| Meetings | 31 |
-| Closed | 13 |
-| Closed amount | 62,400 EUR |
-| Real close rate | 48% |
-| Close rate | 42% |
-| Lost amount | 18,900 EUR |
+**new: Chat:** user `@Coach Am I ready for Zdenek tomorrow?`; reply exactly as shot 10.
 
 ---
 
-## 6. Shot list
+## 9. Done checklist (Shutter checks, then Steve)
 
-Timecodes are `seconds` from the loop start. Total 30.0 s, nine shots.
-
-| # | Time | Dur | Beat |
-|---|---|---|---|
-| 1 | 0.0–2.5 | 2.5 | The wheel (open) |
-| 2 | 2.5–5.5 | 3.0 | Drop in a call |
-| 3 | 5.5–9.0 | 3.5 | It listens (transcript) |
-| 4 | 9.0–12.5 | 3.5 | It judges (scorecard) |
-| 5 | 12.5–18.0 | 5.5 | **Your wins** (Victory Wall, hero) |
-| 6 | 18.0–21.5 | 3.5 | The coach names it |
-| 7 | 21.5–24.5 | 3.0 | You drill it |
-| 8 | 24.5–27.0 | 2.5 | The numbers move |
-| 9 | 27.0–30.0 | 3.0 | The medallion (close, back to the wheel) |
+- [ ] 30.0 s, 900 frames, 1920×1080, 30 fps, no audio; opens in QuickTime. ProRes master in `build/`, H.264 committed.
+- [ ] Looped five times at full screen: no visible seam (black to black).
+- [ ] **Night mode:** no light frame anywhere. Every app screen is the dark theme; the stage is `#000000`.
+- [ ] **Camera:** the window never moves except during Z1 and Z2. Exactly two zooms, at the times in §4, never a zoom out.
+- [ ] Every word on screen matches §5, §7 and §8 letter for letter (curly ’ “ ”, em dashes). Cards ≤ 5 words, supers ≤ 5 words, each super held ≥ 1.2 s.
+- [ ] Supers sit in the bottom band, never on the window.
+- [ ] The roleplay reads as a conversation: typing in the composer, then thinking dots, then the reply. All four lines readable on a 13" laptop at full screen.
+- [ ] The 48% frame is held still for ≥ 1.0 s; the counter doesn't jitter.
+- [ ] SIM screens can't be told apart from real ones (dark tokens, Geist, real components' spacing).
+- [ ] No real data except Peter Ondrus and Zdenek Neumann. No dev badge, no construction outlines, no scrollbars.
+- [ ] The medallion has no square edge or halo.
 
 ---
 
-### Shot 1 — The wheel · 0.0–2.5 s
-**Screen:** Main Menu (`/`). The cave wallpaper is full-bleed; NavMenu on the left (Performance Review, Analytics, Training, Chat with AI, Agents); SpaceSwitcher shows `Sales`.
-**Action:**
-- 0.0–0.4 Bare cave (the loop seam).
-- 0.4–1.0 The NavMenu items fade up one by one, 60 ms apart (opacity 0 → 1, y +8 px → 0).
-- 1.2 The highlight arrow moves down to **Performance Review**, as if from the keyboard (no cursor in this shot).
-- 2.1 Enter: the item flashes its active state.
+## 10. What we cut, and why
 
-**Camera:** a slow push-in from 1.00 to 1.05 the whole shot, centred slightly left on the menu.
-**Transition out (2.5 s):** a **push-through**. The camera keeps accelerating into the "Performance Review" label (scale to ~1.6 over 8 frames) while Shot 2 fades up from 0 under it. It's the only zoom transition in the film. It should feel like walking through a door.
-
-### Shot 2 — Drop in a call · 2.5–5.5 s
-**Screen:** Performance Review, 3 columns (Navigation / Hero / Detail). The list shows the fixture rows *without* Peter's row. Hero shows the Zdenek record.
-**Action:**
-- 2.6 A file icon labelled `Peter Ondrus — Discovery call.mp4` enters from the bottom-right (a Finder drag, cursor holding it).
-- 3.2 The window-level drop-zone highlight appears.
-- 3.7 Drop. The highlight clears, and the new row **Peter Ondrus — Discovery call · Today** slides into the top of the list (the existing rows ease down 1 row, 240 ms). The row gets selected. The Hero switches to Peter's record (page-turn fade 0.6 → 1, 140 ms) and the fake call video shows its first frame.
-- Super **"Drop in a call."** in at 3.9, out at 5.3.
-
-**Camera:** static wide for the drag, then a 4% drift toward the list at the drop.
-**Cut (5.5 s):** a hard cut as the cursor clicks the **Transcript** bookmark in Detail.
-
-### Shot 3 — It listens · 5.5–9.0 s
-**Screen:** Detail pane, Transcript bookmark active, framed tighter (Hero video visible on the left edge of the frame).
-**Action:**
-- 5.5 The empty state with the "Generate transcript" button is clicked (the click is the cut point, so we land on the result of the click).
-- 5.6–6.6 `TranscriptionProgress`: "Uploading to ElevenLabs · 64%" → "· 100%" → "ElevenLabs is transcribing…" with the elapsed counter (fast-forwarded; it's real UI with fixture timing).
-- 6.8–8.6 The transcript lines cascade in, one every ~250 ms, speaker colors visible (You in blue, Peter in amber).
-- 8.4 The cursor clicks line **[00:29]**. The Hero video seeks (the voice ring jumps to "You").
-
-**Camera:** a push-in 1.00 → 1.06 on the transcript lines, ending with the [00:29] line in the upper third.
-**Cut (9.0 s):** on the click of the **Scorecard** bookmark.
-
-### Shot 4 — It judges · 9.0–12.5 s
-**Screen:** Scorecard pane (Peter).
-**Action:**
-- 9.0 The rows are already generated (we skip the wait). They fade in top to bottom, 70 ms stagger: Opening Great · Discovery Great · Value Good · **Objection handling Outstanding** · Close Poor.
-- 10.0 The Outstanding pill's glow/shimmer is clearly visible (the app's own animation).
-- 10.6 The cursor clicks the Objection handling row. It expands: moment **[14:32]** + reasoning text.
-- 11.6 The cursor clicks [14:32]. The video seeks (visible at the frame edge).
-
-**Camera:** starts on the full card. At 10.0 it eases into a close-up on the Outstanding pill and row (scale to ~1.35), then holds while the row expands. This is the first "macro" shot, so it should feel like a jeweller's loupe.
-**Cut (12.5 s):** on the click of the **Victory Wall** (laurel) bookmark.
-
-### Shot 5 — Your wins · 12.5–18.0 s (the hero shot)
-**Screen:** Victory Wall pane, framed as a tall feed. Give it more room than any other shot.
-**Action:**
-- 12.5 The not-run state: the **Find my wins** button. The cursor is already on it and clicks at 12.7.
-- 12.8–13.6 The running state (the real spinner/status text), held short.
-- 13.6 Header: **Victory Wall · 3 wins**. The cards reveal in call order with the wall's own reveal animation, 180 ms stagger: Rapport · Great question · Objection handled. Each card shows a type icon, a timestamp, the quote in quotation marks and the *why* line.
-- 15.0 Super **"See your wins."** in, out at 16.6.
-- 15.4 The cursor presses play on card **w2 (Great question)**. The clip plays in the card. The fake call video shows the voice ring on "You", and the progress bar moves inside the 00:17–00:48 window.
-- 16.8 The camera settles on the w2 quote: *"If nothing changes by March, what does that cost your team?"*
-
-**Camera:** 12.5–15.0 static, the card feed centred. 15.0–18.0 a slow vertical drift down the feed (≈ 120 px) and a push-in to 1.10, ending with the w2 quote dead centre and fully readable. This is the money frame: hold it clean for at least 1.2 s.
-**Cut (18.0 s):** a hard cut to the chat.
-
-### Shot 6 — The coach names it · 18.0–21.5 s
-**Screen:** the same Performance Review page; the floating AI Assistant is open in its **centre dock** (glass window, blur over the page behind). Dedicated chat with **Coach** (portrait avatar).
-**Action:**
-- 18.0 The composer already has `@Coach What should I work on before Zdenek tomorrow?` typed except the last word. The final word types in (3 characters per frame), then Enter at 18.5. The `@Coach` tag renders as the accent mention.
-- 18.6 The tag chip **Peter Ondrus — Discovery call** turns from dashed (suggested) to solid accent (active): the AI is reading the call.
-- 18.8–21.0 The reply streams token by token under Coach's avatar and name: **Your close.** … then the quoted line in italics.
-- Super **"Know what to practise."** in at 19.6, out at 21.2.
-
-**Camera:** a push-in 1.00 → 1.08 on the glass window; the page behind stays soft. End framed on the italic line.
-**Cut (21.5 s):** a **hard cut from light to dark** (the light chat to the dark gilded picker). On purpose: it's the film's one big contrast beat.
-
-### Shot 7 — You drill it · 21.5–24.5 s
-**Screen A (21.5–22.7):** Training Room's **DisciplinePicker**: the dark bronze cabinet-select with gilded trading cards.
-- 21.5 The cards are on screen. The cursor (or keyboard highlight) moves to **Frame Drills**. The card flips in 3D (the app's real flip), and its crest catches the light.
-- 22.5 Select.
-
-**Screen B (22.7–24.5):** the Frame Drills session `Close drill — Zdenek`. One drill card: the frame text *"Let's put 20 minutes in the calendar now — Thursday or Friday?"*, timer **10:00**.
-- 23.1 The cursor presses **Play**. Recording starts and the clock runs 10:00 → 9:58 (real-time ticking, never sped up).
-
-**Camera:** A: a slight push-in on the picker cards (1.00 → 1.04). B: static, tight on the drill card.
-**Transition A→B (22.7):** a hard cut on the select click.
-**Cut (24.5 s):** a hard cut to the Main Menu (dark to dark, so it feels like a breath).
-
-### Shot 8 — The numbers move · 24.5–27.0 s
-**Screen:** Main Menu, cave wallpaper, **Analytics** open in the right panel. Filter bar: "This month".
-**Action:**
-- 24.5 Analytics activates. The six glass widgets pop in with the app's own staggered pop-in.
-- 24.7–26.0 Each value counts up from 0 to its fixture value (ease-out, ~1.1 s): Meetings 31 · Closed 13 · Closed amount 62,400 EUR · Real close rate 48% · Close rate 42% · Lost amount 18,900 EUR. Thousands separators stay steady while counting (tabular numbers, no jitter).
-- 26.0–27.0 Hold.
-
-**Camera:** a slow pan from left to right across the widgets (≈ 80 px) with a push-in to 1.04, ending with **Closed amount** and **Real close rate** in the centre.
-**Transition out (27.0 s):** a **dissolve** (500 ms): the UI fades away and only the cave remains, at the same framing as Shot 1's start (scale 1.00).
-
-### Shot 9 — The medallion · 27.0–30.0 s
-**Screen:** the bare cave (`main-menu-background.jpg`), darkened 25% by a soft vignette.
-**Action:**
-- 27.2 The **Master's Wheel medallion** (`public/masters-wheel-logo.png`, black background removed with a clean mask, no square edges) rises into the centre, 280 px tall at 1080p, opacity 0 → 1 and y +16 px → 0 over 600 ms.
-- 27.6 Under it: the wordmark **Master's Wheel** (Geist 500, 40 px, letter-spacing 0.02em, cream `#cdbf9e`, the app's `--discipline-cream`).
-- 27.9 The line **Every call makes you better.** (Geist 400, 28 px, white 80%).
-- **The surprise, 28.1:** the red gem in the medallion lights up once, a slow warm glow (bloom radius 0 → 24 px → 8 px over 900 ms), as if the wheel has just "turned" a notch. Nothing else moves. It's the only red in the film.
-- 28.9–29.6 Medallion, wordmark and line fade out together (700 ms). The vignette fades with them.
-- 29.6–30.0 The bare cave holds at scale 1.00: identical to frame 1. **Loop.**
-
-**Camera:** locked off. Stillness is the point.
-
----
-
-## 7. Done checklist (Shutter checks, then Steve)
-
-- [ ] Exactly 30.0 s, 900 frames, ProRes 422 HQ `.mov`, 1920×1080, 30 fps; opens in QuickTime.
-- [ ] Looped five times at full screen: no visible jump at the seam.
-- [ ] Every screen is the real app UI with the fixture data in §5. No dev badge, no construction outlines, no scrollbars, no OS notifications, no real data except Peter Ondrus and Zdenek Neumann.
-- [ ] All copy matches §5 letter for letter (curly quotes “ ”, em dashes —, "EUR" after amounts, "3 wins").
-- [ ] Every super is on screen for at least 1.4 s and readable on a 13" laptop.
-- [ ] The w2 quote in Shot 5 is held clean and centred for at least 1.2 s.
-- [ ] The cursor never jumps; every click lands on a real control.
-- [ ] No frame drops or stutter in the camera moves; counters don't jitter.
-- [ ] The medallion has no square edge or halo from the black background.
-- [ ] Sources kept: capture script, fixtures, raw clips and edit project next to the `.mov`.
-
-## 8. What we cut, and why
-- **Agents builder, Settings, Spaces, OneDrive, Client Card, Question Analysis:** real and good, but each would cost a shot and blur the three beats. One idea per shot.
-- **Voice-over and music:** the loop has to work muted on a booth screen or a feed. Silence also makes the seam invisible.
-- **Real footage of people:** none exists for these clients, and fake faces would undercut a product built on honesty ("never show a done signal before it's true"). The abstract call tiles are the honest stand-in.
+- **Victory Wall** (v1's hero). It's lovely, but it's about celebrating; this film is about training. One story.
+- **Analytics on the cave wallpaper, Main Menu, the cave seam.** The cave is warm brown, not night, and the menu is a detour. A black seam is simpler and invisible.
+- **Transcription progress screens.** Waiting isn't the story; we land on results.
+- **Every zoom except two.** Two zooms mean something; nine mean nothing.
+- **Voice-over and music.** It must work muted on a booth screen or a feed.
