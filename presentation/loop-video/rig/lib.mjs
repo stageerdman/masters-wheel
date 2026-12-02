@@ -27,7 +27,7 @@ export async function launch() {
 export async function openStage(stage, route = "/", opts = {}) {
   const b = await launch();
   const context = await b.newContext({
-    viewport: { width: 1920, height: 1080 },
+    viewport: { width: opts.w ?? 1440, height: opts.h ?? 810 },
     deviceScaleFactor: opts.scale ?? 2,
     locale: "en-US",
     timezoneId: "Europe/Prague",
