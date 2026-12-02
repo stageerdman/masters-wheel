@@ -48,7 +48,6 @@ const jobs = {
       const vids = [...document.querySelectorAll("video")];
       const v = vids[2];
       if (!v) return "videos: " + vids.length;
-      v.scrollIntoView({ block: "center" });
       v.muted = true;
       await v.play();
       return "playing " + vids.length;
