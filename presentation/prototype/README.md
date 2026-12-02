@@ -1,8 +1,9 @@
 # Master's Wheel: clickable HTML prototype
 
-**File:** `presentation/site/try/masters-wheel-prototype.html` (one file, ~2.8 MB).
-It lives inside the presentation site so the page's **Try it yourself** button
-always loads it. The source (generator, dummy data, tests) stays here.
+**File:** `presentation/prototype/masters-wheel-prototype.html` (one file, ~2.8 MB),
+right here next to its source. The build also writes an identical copy to
+`presentation/site/try/` so the presentation page's **Try it yourself** button
+always loads it. Both are committed; a test fails if they drift apart.
 Double-click it, or send it to someone. No server, no internet, no install.
 It also opens on a phone. The app has no phone layout, so a phone shows the
 desktop layout scaled to fit (viewport width 1280).

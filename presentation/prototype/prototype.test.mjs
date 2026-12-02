@@ -10,10 +10,17 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const FILE = path.join(here, "../site/try/masters-wheel-prototype.html");
+const FILE = path.join(here, "masters-wheel-prototype.html");
+const SITE_COPY = path.join(here, "../site/try/masters-wheel-prototype.html");
 const URL = pathToFileURL(FILE).href;
 const SHOTS = path.join(here, ".shots");
 fs.mkdirSync(SHOTS, { recursive: true });
+
+test("the prototype sits in presentation/prototype/ and the site's copy is identical", () => {
+  assert.ok(fs.existsSync(FILE), `missing ${FILE}: run npm run prototype`);
+  assert.ok(fs.statSync(FILE).size > 1_000_000, "not the bundled prototype");
+  assert.ok(fs.readFileSync(FILE).equals(fs.readFileSync(SITE_COPY)), "site/try copy differs: run npm run prototype");
+});
 
 let browser;
 before(async () => {

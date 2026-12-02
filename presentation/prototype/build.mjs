@@ -1,21 +1,23 @@
-// Builds presentation/site/try/masters-wheel-prototype.html (inside the
-// presentation site, so its "Try it yourself" link always loads): the real
-// app's React elements, CSS modules and tokens bundled with esbuild into
-// one self-contained file that opens straight from disk.
+// Builds presentation/prototype/masters-wheel-prototype.html, plus an
+// identical copy at presentation/site/try/ (so the site's "Try it yourself"
+// link always loads): the real app's React elements, CSS modules and tokens
+// bundled with esbuild into one self-contained file that opens straight
+// from disk. Both copies are committed.
 //
 //   node presentation/prototype/build.mjs
 //
 // Only Next's routing/image APIs are swapped for small stand-ins
 // (runtime/next-*.tsx, runtime/router.ts); native calls go through the
 // capture rig's Tauri mock, seeded from dummy-data.js.
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
-const OUT = path.join(ROOT, "presentation/site/try/masters-wheel-prototype.html");
+const OUT = path.join(HERE, "masters-wheel-prototype.html");
+const SITE_COPY = path.join(ROOT, "presentation/site/try/masters-wheel-prototype.html");
 const RUNTIME = path.join(HERE, "runtime");
 
 const PUBLIC_IMAGES = {
@@ -138,10 +140,12 @@ ${safe(js)}
 </html>
 `;
   await writeFile(OUT, html);
-  return { out: OUT, bytes: Buffer.byteLength(html) };
+  await mkdir(path.dirname(SITE_COPY), { recursive: true });
+  await writeFile(SITE_COPY, html);
+  return { out: OUT, siteCopy: SITE_COPY, bytes: Buffer.byteLength(html) };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { out, bytes } = await build();
-  console.log(`Wrote ${path.relative(ROOT, out)} (${(bytes / 1024 / 1024).toFixed(2)} MB)`);
+  const { out, siteCopy, bytes } = await build();
+  console.log(`Wrote ${path.relative(ROOT, out)} and ${path.relative(ROOT, siteCopy)} (${(bytes / 1024 / 1024).toFixed(2)} MB)`);
 }
