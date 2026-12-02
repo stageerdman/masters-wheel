@@ -126,7 +126,7 @@ test("Coach chat: history opens and a new message gets a streamed reply", async 
   const box = page.getByPlaceholder("Message…");
   await box.fill("How do I ask for the date without sounding pushy?");
   await page.getByRole("button", { name: "Send message" }).click();
-  await page.getByText("Ask for the date before she asks for a discount.").first().waitFor({ timeout: 10000 });
+  await page.getByText("Tie the date to her own number.", { exact: false }).first().waitFor({ timeout: 10000 });
   await page.waitForTimeout(1500);
   await shot(page, "08_coach-reply");
 });

@@ -55,3 +55,14 @@ Wall → coach chat.
 
 ## Live status
 - 2026-12-02: roadmap written.
+- 2026-12-02: Phases 1–3 done. Generator bundles the real `src/` into
+  `masters-wheel-prototype.html` (~2.8 MB, fully inline). Dummy data lives
+  in `presentation/prototype/dummy-data.js` and is copied into the marked
+  `PROTOTYPE_DATA` block at the top of the html. Click-through test
+  (`presentation/prototype/prototype.test.mjs`, 6 tests) covers main menu,
+  call list, Scorecard, Victory Wall, transcript, Second chance drill, coach
+  history + new reply, and phone size. All screenshots checked by eye.
+- 2026-12-02: Phase 4 done. README added, prototype test is part of
+  `npm test`, `npm run prototype` rebuilds the file. Known limits: video
+  upload and real AI are stubbed (canned replies); phones show the desktop
+  layout scaled down (the app has no phone layout).

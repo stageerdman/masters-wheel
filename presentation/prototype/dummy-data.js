@@ -120,7 +120,7 @@ window.PROTOTYPE_DATA = {
     instructions: "You are a sales coach.",
     // What the Coach answers, in order, when you send a message.
     replies: [
-      "Ask for the date before she asks for a discount.\n\n*Your line: \"Thursday or Friday?\"*",
+      "Tie the date to her own number. She said waiting costs two hires, so a date is help, not pressure.\n\n*Your line: \"Shall we lock Thursday, so March doesn't cost you those two hires?\"*",
       "Your discovery is strong: you got Marta to name her own cost. The gap is the close. Run the Close drill once more today.",
       "Keep it short. Name her number, then ask for the date.",
     ],
