@@ -1,6 +1,7 @@
 mod assistant;
 mod avatar;
 mod claude_cli;
+mod dotenv;
 mod knowledge;
 mod media_server;
 pub mod mcp;
@@ -15,34 +16,9 @@ mod util;
 
 use tauri::Manager;
 
-// Loads the project's `.env` (ELEVENLABS_API_KEY) into the process
-// environment before anything else runs — same flat `KEY=VALUE` convention
-// as ~/dev/transcriber's `app/__init__.py`. The path is resolved at
-// *compile* time (`CARGO_MANIFEST_DIR`), not from the runtime working
-// directory, so it still finds the project's `.env` when launched as an
-// installed .app (whose cwd isn't the project root) as well as in `tauri
-// dev`. An existing environment variable always wins over `.env`.
-fn load_dotenv() {
-  let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../.env");
-  let Ok(contents) = std::fs::read_to_string(path) else { return };
-  for line in contents.lines() {
-    let line = line.trim();
-    if line.is_empty() || line.starts_with('#') {
-      continue;
-    }
-    if let Some((key, value)) = line.split_once('=') {
-      let key = key.trim();
-      if !key.is_empty() && std::env::var(key).is_err() {
-        // Safe: called once at startup before any other thread exists.
-        unsafe { std::env::set_var(key, value.trim()) };
-      }
-    }
-  }
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  load_dotenv();
+  let dotenv = dotenv::load();
   tauri::Builder::default()
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_dialog::init())
@@ -88,7 +64,7 @@ pub fn run() {
       spaces::switch_space_media_root,
       transcode::transcode_to_mp4
     ])
-    .setup(|app| {
+    .setup(move |app| {
       // Release builds log too: a stalled upload must leave a trail. The
       // file sits in the app data folder (logs/), next to the ledger.
       let mut logger = tauri_plugin_log::Builder::default()
@@ -100,6 +76,10 @@ pub fn run() {
         logger = logger.target(tauri_plugin_log::Target::new(folder));
       }
       app.handle().plugin(logger.build())?;
+      log::info!("dotenv: loaded {:?}", dotenv.sources);
+      if let Some(error) = &dotenv.mirror_error {
+        log::warn!("dotenv: {error}");
+      }
       if let Ok(documents) = app.path().document_dir() {
         // Guesses "Default" as the initial root — correct on every
         // launch except the rare case where the user's last-active Space

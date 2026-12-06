@@ -502,6 +502,15 @@ struct ProgressEvent {
 // own mp3 and transcribe it via ElevenLabs, one HTTP call per track.
 // Blocking I/O throughout (process spawns, network), so it runs on a
 // blocking-friendly task rather than the async runtime's worker threads.
+// Loaded at startup by `crate::dotenv`; an empty value counts as missing.
+fn elevenlabs_api_key() -> Result<String, String> {
+    std::env::var("ELEVENLABS_API_KEY").ok().filter(|key| !key.is_empty()).ok_or_else(|| {
+        "Cloud transcription isn't set up — add ELEVENLABS_API_KEY to the project's .env \
+         (get a key at elevenlabs.io)."
+            .to_string()
+    })
+}
+
 // Registers itself in `jobs` under `job_id` (caller-generated) for the
 // lifetime of the call, so `cancel_generate_transcript` can find and kill
 // it; always deregisters on the way out, success or failure.
@@ -513,11 +522,7 @@ pub async fn generate_transcript(
     source_path: String,
     tracks: Vec<TrackSelection>,
 ) -> Result<Vec<TrackTranscript>, String> {
-    let api_key = std::env::var("ELEVENLABS_API_KEY").map_err(|_| {
-        "Cloud transcription isn't set up — add ELEVENLABS_API_KEY to the project's .env \
-         (get a key at elevenlabs.io)."
-            .to_string()
-    })?;
+    let api_key = elevenlabs_api_key()?;
 
     let control = JobControl::new();
     jobs.0.lock().unwrap().insert(job_id.clone(), control.clone());
@@ -597,11 +602,7 @@ pub async fn generate_voice_transcript(
     clip_name: String,
     diarize: bool,
 ) -> Result<Vec<WordTiming>, String> {
-    let api_key = std::env::var("ELEVENLABS_API_KEY").map_err(|_| {
-        "Cloud transcription isn't set up — add ELEVENLABS_API_KEY to the project's .env \
-         (get a key at elevenlabs.io)."
-            .to_string()
-    })?;
+    let api_key = elevenlabs_api_key()?;
 
     let control = JobControl::new();
     jobs.0.lock().unwrap().insert(job_id.clone(), control.clone());
