@@ -42,7 +42,10 @@ impl From<OneDriveError> for CloudError {
 // link expired or is gone, never that the user is signed out.
 fn from_presigned_upload(error: OneDriveError) -> CloudError {
     match error {
-        OneDriveError::Graph { status: 401 | 403 | 404, .. } => CloudError::NotFound,
+        OneDriveError::Graph { status: status @ (401 | 403 | 404), message } => {
+            log::warn!(target: "storage", "upload link refused ({status}: {message}); starting a new upload");
+            CloudError::NotFound
+        }
         other => other.into(),
     }
 }
@@ -50,8 +53,8 @@ fn from_presigned_upload(error: OneDriveError) -> CloudError {
 // The next try asks OneDrive for a fresh download link, so retry.
 fn from_presigned_download(error: OneDriveError) -> CloudError {
     match error {
-        OneDriveError::Graph { status: status @ (401 | 403 | 404), .. } => {
-            CloudError::Transient(format!("download link expired ({status})"))
+        OneDriveError::Graph { status: status @ (401 | 403 | 404), message } => {
+            CloudError::Transient(format!("download link expired ({status}: {message})"))
         }
         other => other.into(),
     }
@@ -98,7 +101,10 @@ fn retry_rejected_token<T>(
         Err(OneDriveError::Graph { status: 401, message }) => {
             log::warn!(target: "storage", "OneDrive refused the access token, refreshing it: {message}");
             forget();
-            Ok(call(&token()?)?)
+            call(&token()?).map_err(|e| {
+                log::warn!(target: "storage", "OneDrive refused the fresh access token too: {e}");
+                e.into()
+            })
         }
         other => Ok(other?),
     }

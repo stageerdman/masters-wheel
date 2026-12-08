@@ -102,6 +102,7 @@ impl OneDriveSession {
         let tokens = match request_tokens(&auth::refresh_form(&client_id(), &account.refresh_token)) {
             Err(OneDriveError::SignInExpired) => {
                 // The refresh token is dead; keeping it would fail forever.
+                log::warn!(target: "onedrive", "refresh: Microsoft refused the saved sign-in; signing out");
                 token_store::clear()?;
                 *state = State { account: Some(None), access: None };
                 return Err(OneDriveError::SignInExpired);

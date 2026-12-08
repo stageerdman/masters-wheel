@@ -76,6 +76,7 @@ pub fn run() {
         logger = logger.target(tauri_plugin_log::Target::new(folder));
       }
       app.handle().plugin(logger.build())?;
+      log::info!("build: commit {}", env!("BUILD_COMMIT"));
       log::info!("dotenv: loaded {:?}", dotenv.sources);
       if let Some(error) = &dotenv.mirror_error {
         log::warn!("dotenv: {error}");
