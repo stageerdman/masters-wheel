@@ -116,6 +116,12 @@ impl OneDriveSession {
         Ok(remember_access(&mut state, &tokens))
     }
 
+    // OneDrive rejected the cached token before its time: the next
+    // `access_token` call fetches a fresh one instead of reusing it.
+    pub fn forget_access_token(&self) {
+        self.lock().access = None;
+    }
+
     fn run_sign_in(
         &self,
         client_id: &str,

@@ -90,6 +90,18 @@ Durable decisions and lessons. The roadmap and live status live in
   token request for it (AADSTS9002331, "use the /consumers endpoint"),
   so `auth::AUTHORITY` is `/consumers`. Widen the registration to work
   accounts too and it can go back to `/common`.
+- **"OneDrive keeps signing me out" was an expired upload link.** An upload
+  stopped half-way (471 MB) and sat for days; OneDrive drops idle upload
+  sessions, and the dead pre-signed session URL answered 401. `cloud.rs`
+  sorted every 401 as `SignedOut`, so each run signed the user out seconds
+  after connecting, and reconnecting never helped because the dead URL
+  stayed in `videos.json`. Fix: errors from pre-signed URLs (upload
+  session, download link) never mean signed out. 401/403/404 on the upload
+  session is `NotFound` → `SessionLost` → a fresh session; on a download
+  link it's a retry. A 401 on a bearer call first drops the cached access
+  token and tries once more (`retry_rejected_token`); only a second 401 is
+  a sign-out. Lesson: a status code means different things per URL; map
+  errors where you know which URL was called.
 - **Rust tests run via `npm run test:rust`** (cargo is refused in the agent
   shell). `npm run test:all` runs both suites and is the `.project` test
   line.

@@ -38,6 +38,11 @@ impl FakeCloud {
         self.0.lock().unwrap().sessions_started
     }
 
+    // OneDrive drops upload sessions after days of no activity.
+    pub fn expire_upload_sessions(&self) {
+        self.0.lock().unwrap().sessions.clear();
+    }
+
     pub fn remove_item(&self, id: &str) {
         self.0.lock().unwrap().items.remove(id);
     }

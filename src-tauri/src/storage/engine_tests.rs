@@ -275,6 +275,22 @@ fn uploads_resume_after_a_restart() {
     assert_eq!(w.cloud_bytes(), BYTES.as_bytes());
 }
 
+// Regression: an upload stopped mid-way for days, its session expired, and
+// every later try signed the user out instead of starting over.
+#[test]
+fn an_expired_upload_session_starts_over_and_stays_signed_in() {
+    for mode in [Mode::Backup, Mode::AlwaysInCloud, Mode::Smart] {
+        let mut w = World::new(mode);
+        w.step(T0, ROOMY);
+        w.step(T0, ROOMY);
+        w.cloud.expire_upload_sessions();
+        w.settle(T0 + 30 * DAY, ROOMY);
+        assert!(w.engine.health.signed_in, "{mode:?}: still signed in");
+        assert_eq!(w.cloud.sessions_started(), 2, "{mode:?}: a new session replaced the dead one");
+        assert_eq!(w.cloud_bytes(), BYTES.as_bytes(), "{mode:?}");
+    }
+}
+
 #[test]
 fn signed_out_or_full_videos_wait_on_this_mac() {
     let mut w = World::new(Mode::AlwaysInCloud);
