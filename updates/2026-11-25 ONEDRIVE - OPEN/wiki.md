@@ -102,6 +102,15 @@ Durable decisions and lessons. The roadmap and live status live in
   token and tries once more (`retry_rejected_token`); only a second 401 is
   a sign-out. Lesson: a status code means different things per URL; map
   errors where you know which URL was called.
+- **"Still signs me out after the fix" was the old build again.** The run
+  after 122a0e8 still logged `Upload -> Failed(SignedOut)` on the chunk
+  PUT, which that fix makes impossible (the PUT uses no token), so the app
+  opened was built before it. Nothing in `app.log` said which build ran or
+  what OneDrive answered. Now startup logs `build: commit <sha>` (build.rs
+  stamps `BUILD_COMMIT`; `+changes` = uncommitted edits), and a refused
+  upload link, a refused fresh token and a dead refresh token are each
+  logged with their status and message. First step for any "the fix didn't
+  work": compare the log's `build:` line with the fix commit.
 - **Rust tests run via `npm run test:rust`** (cargo is refused in the agent
   shell). `npm run test:all` runs both suites and is the `.project` test
   line.
