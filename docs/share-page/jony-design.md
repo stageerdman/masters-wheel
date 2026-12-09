@@ -90,25 +90,24 @@ Width 18rem. Padding and gaps come from `CloudStatus.position.module.css` `.pane
 
 | # | State | Notice line | Consent line | Primary / fix | Stop sharing |
 |---|---|---|---|---|---|
-| S1 | **Not shared** (`none`) | — | shown | **Copy link** | — |
-| S2 | **Uploading first** (`waitingForUpload`) | — | shown | button disabled-look (muted bg), label **Uploading to OneDrive… 42%** | **Stop sharing** (no confirm, D8) |
-| S3 | **Creating the link** (`linking`, `publishing`) | — | shown | label **Sharing…**, not clickable, `aria-busy` | **Stop sharing** (no confirm) |
+| S1 | **Not shared** (`none`). Right after a stop, `justStopped` adds `STOPPED_LINE` above the consent line for 4 s (was S8) | — | shown | **Copy link** | — |
+| S2 | **Uploading first** (`waitingForUpload`) | — | shown | button disabled-look (muted bg), label **Uploading to OneDrive… 42%** | **Cancel** (no confirm, D8) |
+| S3 | **Creating the link** (`linking`, `publishing`) | — | shown | label **Sharing…**, not clickable, `aria-busy` | **Cancel** (no confirm) |
 | S4 | **Just went live, popover open** | — | shown | label **Link copied** (settles in, held 2 s), then **Copy link** | **Stop sharing** |
 | S5 | **Live** | — | shown | **Copy link** → **Link copied** for 2 s → **Copy link** | **Stop sharing** |
 | S6 | **Confirm stop** | **Stop sharing this review?** The link stops working for everyone who has it. Copies already downloaded stay where they are. | hidden | **Stop sharing** (the primary, focused) | replaced by **Cancel** (quiet text button) |
 | S7 | **Stopping** (`stopping`) | — | hidden | label **Stopping…**, not clickable | — |
 | S7b | **Stopping, offline or signed out** | **Waiting for the internet.** The link stays on until it's stopped. (signed out: **OneDrive signed out.** The link stays on until you sign in again.) | hidden | label **Stopping…** (signed out: fix link **Sign in to OneDrive**) | — |
-| S8 | **Just stopped** | — | shown | **Copy link** (back to S1) | — |
 | S9 | **OneDrive not connected** (`notConnected`) | **Sharing needs OneDrive.** The video streams from your OneDrive, so connect it first. | shown | fix link **Connect OneDrive in Settings** | — |
 | S10 | **Signed out** (`signedOut`) | **OneDrive signed out.** Sign in to share. | shown | fix link **Sign in to OneDrive** | — |
-| S11 | **Offline while creating** (`offline` with S2/S3) | **You're offline.** The link is made when you're back. | shown | label **Waiting for the internet…**, not clickable | **Stop sharing** (no confirm) |
+| S11 | **Offline while creating** (`offline` with S2/S3) | **You're offline.** The link is made when you're back. | shown | label **Sharing…**, not clickable | **Cancel** (no confirm) |
 | S12 | **Couldn't create** (`failed`) | **Couldn't make the link.** {reason, one plain sentence from the text module} | shown | **Try again** | — |
-| S13 | **Live but broken** (`live` + `linkBroken`) | **The link can't play the video right now.** {reason, e.g. "The video isn't in OneDrive any more."} | shown | fix link **Storage settings** (or **Sign in to OneDrive** when signed out). Copy link stays reachable below the fix link as a quiet text button, so the owner can still copy it | **Stop sharing** |
+| S13 | **Live but broken** (`live` + `linkBroken`) | **The link can't play the video right now.** {reason, e.g. "The video isn't in OneDrive any more."} | shown | fix link **Storage settings** (or **Sign in to OneDrive** when signed out). No Copy link: we never hand out a link we know doesn't play. Once fixed, it's S5 again | **Stop sharing** |
 | S14 | **Copy failed** (clipboard refused) | — | shown | label **Couldn't copy. Try again** for 2 s, then **Copy link** | as before |
 
 Notes:
 - **S4 to S5 (Merlin moment 1):** "Link copied" is shown only after the server confirms that the link is live **and** the clipboard write has worked. It settles in (opacity 0 → 1, 600 ms `cubic-bezier(0.2,0,0,1)`) and is held for 2 s. "Copy link" then comes back with no motion. Under reduced motion it just appears. The Hero button changes from "Sharing…" to "Shared" at the same moment, with no motion.
-- **S7 to S8 (Merlin moment 2):** when the server confirms both parts are gone, the shared state is **removed at once**, with no fade. Above the consent line, one muted line settles in: *"Link stopped. Anyone who opens it now sees that it's no longer shared."* After 4 s it disappears instantly. The Hero button reads **Share** at once.
+- **S7 to S1 (Merlin moment 2):** when the server confirms both parts are gone, the shared state is **removed at once**, with no fade. Above the consent line, one muted line settles in: *"Link stopped. Anyone who opens it now sees that it's no longer shared."* After 4 s it disappears instantly. The Hero button reads **Share** at once.
 - **S6:** Cancel and Escape both return to S5. Focus moves to the primary button when S6 opens, and back to Stop sharing on Cancel.
 - **Sharing again after stopping** goes through S1 → S4 and creates a **new link** (roadmap). Nothing extra is said, because a new link is what anyone would expect.
 - **No video in OneDrive and not connected** is S9. No link or button to upload appears here, because the fixes live in Settings › Storage (the OneDrive SPEC's rule).
@@ -126,9 +125,9 @@ Two clicks. Copying again later takes two clicks too (Shared → Copy link). Sto
 
 Every sentence above lives in **`src/lib/sharing/shareText.ts`** (relative imports only, tested with `node --test` like `src/lib/onedrive/panelText.ts`):
 - `buttonLabel(status) → string`
-- `shareView(status, ui) → { notice: {lead, rest} | null; showConsent: boolean; primary: {label, action, enabled} | null; fix: {label, href} | null; secondary: "stop" | "cancel" | "copy" | null }`, where `ui` holds the local flags `confirming`, `justCopied`, `justStopped` and `copyFailed`.
-- `CONSENT`, `STOPPED_LINE`, `TOOLTIP` constants.
-- Tests: one per row S1–S14. No row shows both `primary` and `fix` (S13 uses `secondary: "copy"`). `notConnected` never shows Copy link.
+- `shareView(status, ui) → { notice: {lead, rest} | null; showConsent: boolean; primary: {label, action, enabled} | null; fix: {label, href} | null; secondary: "stop" | "cancel" | null; stoppedLine: boolean }`, where `ui` holds the local flags `confirming`, `justCopied`, `justStopped` and `copyFailed`. `"cancel"` means "cancel this share" in S2, S3 and S11 (no confirm; the OneDrive upload itself keeps going under the OneDrive rules) and "back out of the confirm" in S6. `"stop"` appears only when a link exists.
+- `CONSENT`, `STOPPED_LINE`, `TOOLTIP` constants. This module is the only place these words live in code.
+- Tests: one per row S1–S14 (no S8; `justStopped` is tested on S1). No row shows both `primary` and `fix`. S13 never shows Copy link. `notConnected` never shows Copy link. S2, S3 and S11 never show "Stop sharing".
 
 ---
 
@@ -156,9 +155,9 @@ Route `src/app/share/page.tsx` (roadmap phase 2). It's the app's own `Hero` and 
 - **Title:** the same `<h1>` and the same style, with **no** `onClick`, no "Click to rename" tooltip, no hover colour, and `cursor: default`.
 - **Facts line:** the same words as the MetaPanel facts line (date · outcome · amount, each only when set), as plain `<p>`, muted, label size. It's not a button and has no edit panel. The description, if there is one, sits under it as a muted `--text-size-label` paragraph.
 - **Download** (the one action): in the title row's right slot, the same place and style as Share in the app, `min-width: 6.5rem`. Label **Download · 1.2 GB** (size from the snapshot's video size, via the existing `formatBytes` in `src/lib/onedrive/panelText.ts`). It's a plain `<a href="/page/<id>/download" download>`, and the Worker sets the file name to the review title plus the extension (never `hero.mp4`). There's no progress UI, because the browser already shows one (Merlin).
-- **Video:** the same `MediaPlayer`, `src="/page/<id>/video"`, `preload="metadata"`. It keeps native controls (scrub, volume, full screen, speed where the browser offers it).
+- **Video:** the same `MediaPlayer`, `src="/page/<id>/video"`, `preload="metadata"`. It keeps native controls (scrub, volume, full screen, speed where the browser offers it), with `controlsList="nodownload"` so Chromium's ⋮ menu has no second Download. `MediaPlayer` (`src/elements/MediaPlayer/MediaPlayer.tsx`) gets an optional `controlsList` prop; only the public page passes it, and the app's player is unchanged. Picture-in-picture stays on.
 - **Notes:** a `<div>` with `white-space: pre-wrap`, `--text-size-body`, `--color-text`, padding 0.75rem (the same box as the textarea, so the text sits where the owner wrote it). There's no border, no placeholder and no focus ring. It's not focusable. **Empty notes → the element isn't rendered.**
-- **Detail:** `Detail readOnly`, showing only the kinds in `visibleKinds(record)` (D9). The SplitRail keeps selecting and splitting, which is viewing, not editing. Each bookmark shows its **full name** as `title` and `aria-label` (from `CONTENT_KIND_META[kind].label`), because viewers don't know the abbreviations. The split position is stored in `localStorage` under its own key `share-detail-split`, so it never collides with the app's key. **No visible kinds → no Detail;** the Hero then fills the width, with the media held to `max-width: 960px`.
+- **Detail:** `Detail readOnly`, showing only the kinds in `visibleKinds(record)` (D9). The SplitRail keeps selecting and splitting, which is viewing, not editing. Each bookmark shows its **full name** as `title` and `aria-label` (from `CONTENT_KIND_META[kind].name`, e.g. "Question Analysis"; `.label` is the abbreviation "QA"), because viewers don't know the abbreviations. The split position is stored in `localStorage` under its own key `share-detail-split`, so it never collides with the app's key. **No visible kinds → no Detail;** the Hero then fills the width, with the media held to `max-width: 960px`.
 
 ### What `readOnly` removes (gone, never disabled)
 
@@ -261,10 +260,16 @@ The rule lives in one pure helper (`src/lib/sharing/readOnly.ts`, roadmap phase 
 
 ## Eraser changes
 
-*Eraser fills this in from `eraser-review.md`. Jony applies each accepted cut here before Columbo writes `SPEC.md`.*
+From `eraser-review.md`. All seven were small and concrete, so Columbo (captain) applied them at integration, in this file and in `SPEC.md`.
 
 | # | Problem | Cut or fix | Status |
 |---|---|---|---|
-| | | | |
+| E1 | Chromium's player menu adds a second Download | `controlsList="nodownload"` on the public page's `MediaPlayer` (new optional prop) | Applied (Part 2, Video) |
+| E2 | S13 showed Copy link on a broken link | Copy link cut from S13; `secondary: "copy"` removed | Applied (S13, Text module) |
+| E3 | "Stop sharing" before a link exists | Reads **Cancel** in S2, S3, S11 | Applied |
+| E4 | S11 said "offline" twice | Primary label is **Sharing…** | Applied |
+| E5 | S8 was S1 plus one line | Merged into S1 via `justStopped` | Applied |
+| E6 | `.label` is the abbreviation | Use `CONTENT_KIND_META[kind].name` | Applied (Part 2, Detail) |
+| E7 | Merlin's and Jony's words disagreed | Jony's words win; `SPEC.md` carries only them; `shareText.ts` is the one place in code | Applied (`SPEC.md`) |
 
-Sign-off: _pending_
+Sign-off: all Eraser changes applied. `SPEC.md` is the final word for the builder.
