@@ -58,6 +58,7 @@ pub fn run() {
       storage::commands::storage_video_removed,
       storage::commands::storage_wake,
       storage::commands::storage_retry_unreadable,
+      storage::commands::storage_ensure_local,
       storage::commands::storage_disconnect,
       storage::commands::storage_stop_disconnect,
       spaces::migrate_legacy_data_to_default_space,

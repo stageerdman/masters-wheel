@@ -5,14 +5,20 @@
 // wait on the engine lock the worker also takes, and a wait there must not
 // freeze the window.
 
-use tauri::{AppHandle, Manager};
+use std::path::Path;
+
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::onedrive::commands::blocking;
 use crate::onedrive::{CommandError, OneDriveSession};
 
+use super::cloud::GraphCloud;
+use super::fetch::ensure_local;
 use super::model::{Mode, video_key};
 use super::service::{StorageService, unix_now};
 use super::status::{Overview, SwitchPreview, overview, preview_switch};
+
+pub const DOWNLOAD_PROGRESS_EVENT: &str = "storage://download-progress";
 
 async fn with_storage<T: Send + 'static>(
     app: AppHandle,
@@ -85,6 +91,32 @@ pub async fn storage_disconnect(app: AppHandle, download_first: bool) -> Result<
 #[tauri::command]
 pub async fn storage_stop_disconnect(app: AppHandle) -> Result<(), CommandError> {
     with_storage(app, |storage| storage.update(|engine| engine.set_disconnecting(false))).await
+}
+
+#[derive(Clone, serde::Serialize)]
+struct DownloadProgress {
+    path: String,
+    percent: u8,
+}
+
+// Before something reads the video file (a transcript): brings a
+// cloud-only video home, telling DOWNLOAD_PROGRESS_EVENT how far it got.
+#[tauri::command]
+pub async fn storage_ensure_local(app: AppHandle, path: String) -> Result<(), CommandError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let storage = app.state::<StorageService>();
+        let session = app.state::<OneDriveSession>();
+        let cloud = GraphCloud { session: &session };
+        let report = |percent| {
+            if let Err(e) = app.emit(DOWNLOAD_PROGRESS_EVENT, DownloadProgress { path: path.clone(), percent }) {
+                log::warn!(target: "storage", "[fetch] progress: {e}");
+            }
+        };
+        ensure_local(&storage, &cloud, Path::new(&path), &report)
+    })
+    .await
+    .map_err(|e| CommandError { kind: "download", message: format!("The download stopped: {e}") })?
+    .map_err(|e| CommandError { kind: "download", message: e.to_string() })
 }
 
 #[tauri::command]
