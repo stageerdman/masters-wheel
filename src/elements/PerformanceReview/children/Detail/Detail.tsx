@@ -3,7 +3,7 @@
 import { SplitRail } from "@/elements/SplitRail/SplitRail";
 import { TextView } from "@/elements/TextView/TextView";
 import { useSplitRail } from "@/lib/splitRail";
-import { CONTENT_KIND_META, CONTENT_KIND_ORDER, type VideoRecord } from "@/elements/PerformanceReview/PerformanceReview.data";
+import { CONTENT_KIND_META, CONTENT_KIND_ORDER, type ContentKind, type VideoRecord } from "@/elements/PerformanceReview/PerformanceReview.data";
 import type { TranscriptGenerationState } from "@/lib/transcript/generate";
 import type { ScorecardCriterionDef } from "@/lib/settings";
 import type { VictoryWallControls } from "@/elements/VictoryWall/VictoryWall";
@@ -34,6 +34,10 @@ type DetailProps = {
   clientCardError: string | null;
   victoryWall: VictoryWallControls;
   heroSrc: string | null;
+  // A shared page shows only views with data, read-only, with its own split.
+  kinds?: ContentKind[];
+  readOnly?: boolean;
+  splitKey?: string;
 };
 
 export function Detail({
@@ -60,6 +64,9 @@ export function Detail({
   clientCardError,
   victoryWall,
   heroSrc,
+  kinds = CONTENT_KIND_ORDER,
+  readOnly = false,
+  splitKey = "performance-review-detail-split",
 }: DetailProps) {
   const {
     railRef,
@@ -72,7 +79,7 @@ export function Detail({
     beginLineDrag,
     beginBadgeDrag,
     dragOffset,
-  } = useSplitRail(CONTENT_KIND_ORDER, "performance-review-detail-split");
+  } = useSplitRail(kinds, splitKey);
 
   return (
     <aside className={`${styles.root} ${position.root}`} data-construction>
@@ -85,6 +92,7 @@ export function Detail({
           <TextView
             kind={activeTop}
             video={video}
+            readOnly={readOnly}
             onRequestTranscriptUpload={onRequestTranscriptUpload}
             onRequestGenerateTranscript={onRequestGenerateTranscript}
             transcriptGeneration={transcriptGeneration}
@@ -120,6 +128,7 @@ export function Detail({
               <TextView
                 kind={bottomKind}
                 video={video}
+                readOnly={readOnly}
                 onRequestTranscriptUpload={onRequestTranscriptUpload}
                 onRequestGenerateTranscript={onRequestGenerateTranscript}
                 transcriptGeneration={transcriptGeneration}

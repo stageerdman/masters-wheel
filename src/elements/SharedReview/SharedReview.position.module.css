@@ -1,0 +1,60 @@
+.root {
+  display: flex;
+  height: 100vh;
+  min-height: 0;
+}
+
+.hero {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.detail {
+  display: flex;
+  min-height: 0;
+}
+
+/* No views to show: the video alone, not stretched across a wide screen. */
+.solo .hero {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.download {
+  flex: 0 0 auto;
+  min-width: 6.5rem;
+  height: 28px;
+  padding: 0 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.notice {
+  padding: 0 2rem 1rem;
+}
+
+.centred {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 1rem;
+  text-align: center;
+}
+
+/* Phone: one column, the page scrolls. */
+@media (max-width: 719px) {
+  .root {
+    flex-direction: column;
+    height: auto;
+  }
+
+  .detail {
+    min-height: 70vh;
+  }
+}

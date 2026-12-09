@@ -1,0 +1,35 @@
+.root {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.text {
+  font-size: var(--text-size-body);
+}
+
+.subtext,
+.notice {
+  font-size: var(--text-size-label);
+  color: var(--color-text-muted);
+}
+
+/* Share's look (CloudStatus .retry), used for Download and Try again. */
+.action {
+  background: transparent;
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: var(--text-size-label);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.action:hover {
+  border-color: var(--color-text-muted);
+}
+
+.action:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
