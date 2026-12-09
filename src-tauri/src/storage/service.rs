@@ -40,6 +40,18 @@ struct Shared {
 #[derive(Clone)]
 pub struct StorageService(Arc<Shared>);
 
+// A record's video as sharing sees it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct VideoFacts {
+    pub record_dir: PathBuf,
+    pub space_dir: PathBuf,
+    pub file_name: String,
+    pub size: u64,
+    // Set once OneDrive has confirmed the whole file.
+    pub item_id: Option<String>,
+    pub upload_percent: Option<u8>,
+}
+
 pub fn unix_now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
@@ -142,6 +154,28 @@ impl StorageService {
         };
         self.0.stream_urls.lock().expect("stream url mutex").insert(key.into(), (url.clone(), Instant::now()));
         Some(url)
+    }
+
+    // What sharing needs to know about a record's video; `None` when the
+    // engine doesn't know it (not connected, no video, removed).
+    pub fn video_facts(&self, key: &str) -> Option<VideoFacts> {
+        self.read(|e| {
+            let video = e.ledger.videos.get(key).filter(|v| !v.removed)?;
+            let space_dir = e.wheel_root().join(&video.space_folder);
+            let percent = |offset: u64| (offset.saturating_mul(100) / video.size.max(1)).min(99) as u8;
+            Some(VideoFacts {
+                record_dir: video.record_dir(e.wheel_root()),
+                space_dir,
+                file_name: video.file_name.clone(),
+                size: video.size,
+                item_id: video.receipt.as_ref().map(|r| r.item_id.clone()),
+                upload_percent: video.upload.as_ref().map(|u| percent(u.next_offset)),
+            })
+        })
+    }
+
+    pub fn account(&self) -> (bool, bool) {
+        self.read(|e| (e.ledger.connected, e.health.signed_in))
     }
 
     pub(super) fn context(&self) -> &Context {

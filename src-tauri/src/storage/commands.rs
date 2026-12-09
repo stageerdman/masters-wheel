@@ -11,6 +11,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::onedrive::commands::blocking;
 use crate::onedrive::{CommandError, OneDriveSession};
+use crate::sharing::SharingService;
 
 use super::cloud::GraphCloud;
 use super::fetch::{FetchError, use_local};
@@ -61,8 +62,12 @@ pub async fn storage_video_closed(app: AppHandle, space_id: String, record_id: S
 }
 
 // Call after the app removed the video (or its whole record) from disk.
+// A shared page for it stops too: there's nothing left to show.
 #[tauri::command]
 pub async fn storage_video_removed(app: AppHandle, space_id: String, record_id: String) -> Result<(), CommandError> {
+    if let Some(sharing) = app.try_state::<SharingService>() {
+        sharing.stop(&space_id, &record_id, false);
+    }
     with_storage(app, move |storage| storage.update(|engine| engine.video_removed(&video_key(&space_id, &record_id))))
         .await
 }
@@ -77,6 +82,11 @@ pub async fn storage_wake(app: AppHandle) -> Result<(), CommandError> {
 // anything only in OneDrive stays there ("Disconnect anyway").
 #[tauri::command]
 pub async fn storage_disconnect(app: AppHandle, download_first: bool) -> Result<(), CommandError> {
+    // Shared pages stream from OneDrive, so they stop with it. Their pages
+    // go at once; their links go when the account is back, or with the video.
+    if let Some(sharing) = app.try_state::<SharingService>() {
+        sharing.stop_where(|_| true);
+    }
     blocking(app, move |app| {
         let storage = app.state::<StorageService>();
         if download_first {

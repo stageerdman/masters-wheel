@@ -8,6 +8,7 @@ pub mod mcp;
 mod onedrive;
 mod rnnoise;
 mod roleplay;
+mod sharing;
 mod spaces;
 mod storage;
 mod transcode;
@@ -61,6 +62,10 @@ pub fn run() {
       storage::commands::storage_ensure_local,
       storage::commands::storage_disconnect,
       storage::commands::storage_stop_disconnect,
+      sharing::commands::share_status,
+      sharing::commands::share_start,
+      sharing::commands::share_stop,
+      sharing::commands::share_touch,
       spaces::migrate_legacy_data_to_default_space,
       spaces::switch_space_media_root,
       transcode::transcode_to_mp4
@@ -93,12 +98,13 @@ pub fn run() {
         let initial_root = wheel_root.join("Default").join("records");
         let media = media_server::spawn(initial_root);
         if let Ok(data_dir) = app.path().app_data_dir() {
-          let storage = storage::StorageService::spawn(app.handle().clone(), wheel_root, data_dir);
+          let storage = storage::StorageService::spawn(app.handle().clone(), wheel_root, data_dir.clone());
           let (streams, handle) = (storage.clone(), app.handle().clone());
           media.set_cloud_fallback(std::sync::Arc::new(move |path| {
             streams.stream_url_for_path(path, &handle.state::<onedrive::OneDriveSession>())
           }));
           app.manage(storage);
+          app.manage(sharing::SharingService::spawn(app.handle().clone(), data_dir));
         }
         app.manage(media);
       }

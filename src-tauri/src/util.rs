@@ -17,3 +17,15 @@ pub fn resolve_binary(name: &str) -> String {
     }
     name.to_string()
 }
+
+// Write-then-rename, so a crash never leaves half a file. Shared by the
+// storage and sharing ledgers.
+pub fn save_json_atomic<T: serde::Serialize>(value: &T, path: &Path) -> Result<(), String> {
+    let text = serde_json::to_string_pretty(value).map_err(|e| format!("serializing {}: {e}", path.display()))?;
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("creating {}: {e}", dir.display()))?;
+    }
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, text).map_err(|e| format!("writing {}: {e}", tmp.display()))?;
+    std::fs::rename(&tmp, path).map_err(|e| format!("saving {}: {e}", path.display()))
+}

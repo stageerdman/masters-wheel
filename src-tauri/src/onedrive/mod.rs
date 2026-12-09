@@ -14,7 +14,7 @@
 
 mod auth;
 pub mod commands;
-mod curl;
+pub mod curl;
 pub mod drive;
 mod error;
 mod graph;
