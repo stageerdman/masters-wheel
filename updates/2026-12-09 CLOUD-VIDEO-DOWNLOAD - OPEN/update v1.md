@@ -35,11 +35,19 @@ carry on into transcription by itself.
 ## Phases
 1. [x] Engine: claim/release so plan() skips a key being fetched; tests.
        (take_job = plan + claim under one lock; finish() releases.)
-2. [ ] fetch.rs: ensure_local with progress callback + error sentences;
+2. [x] fetch.rs: ensure_local with progress callback + error sentences;
        tests on the fake cloud (missing local file → downloaded; offline;
        signed out; not found; already local).
-3. [ ] Command + TS wrapper + UI: Downloading stage with percent, retry.
-4. [ ] Rebuild the app; verify on the Michal Indi call; push.
+3. [x] Command + TS wrapper + UI: Downloading stage with percent, retry.
+       (`ensureLocalVideo` in `src/lib/onedrive/storage.ts`; the Performance
+       Review brings the video home before the track picker opens; Try again
+       restarts from the download.)
+4. [x] Rebuild the app; push.
 
 ## Status
-- Phase 0 (research + this plan): done.
+- Phases 0–4: done. `npm run test:all` green; `npm run app:build` green.
+- Michal Indi call: the OneDrive ledger holds its `hero.mov` (578 MB, in the
+  cloud), so Create transcript now downloads it first. The click-through
+  check in the running app (signed in to OneDrive) is left for user-test.
+- Known limit: no Stop while downloading (the Rust download can't be
+  cancelled yet). A later step if it's needed.
