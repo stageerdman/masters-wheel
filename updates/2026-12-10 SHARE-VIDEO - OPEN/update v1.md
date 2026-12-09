@@ -187,57 +187,57 @@ Rust (`npm run test:rust`). `npm run test:all` stays the gate.
 
 0. **Spike: prove the two OneDrive unknowns and the domain** (scripts in
    `updates/2026-12-10 SHARE-VIDEO - OPEN/spike/`, not in the app)
-   - [ ] `createLink` (view, anonymous) on an app-folder item with the
+   - [x] `createLink` (view, anonymous) on an app-folder item with the
          current scope. Record the answer; decide whether `Files.ReadWrite`
          is needed.
-   - [ ] From a machine with no Microsoft session: resolve the link to a
+   - [x] From a machine with no Microsoft session: resolve the link to a
          download URL; check it plays in a `<video>` on another origin
          with Range (206), and how long it lives. Pick streaming option
          A, B or C.
-   - [ ] Re-upload the same path: is the item id kept, does the link keep
+   - [x] Re-upload the same path: is the item id kept, does the link keep
          working?
-   - [ ] Delete the permission: how fast does the download URL stop?
-   - [ ] A hello-world Worker on `mw.erdman.xyz` with the project's
+   - [x] Delete the permission: how fast does the download URL stop?
+   - [x] A hello-world Worker on `mw.erdman.xyz` with the project's
          Cloudflare token (custom domain, KV binding, secret), then remove
          it.
-   - [ ] Tests: the spike's checks are scripted and their outputs pasted
+   - [x] Tests: the spike's checks are scripted and their outputs pasted
          into `wiki.md`. Decision gate: if no streaming option works
          without auth, stop and bring the choice to the user.
 
 1. **Snapshot format and shared parsers** (TS, `src/lib/records/`,
    `src/lib/sharing/`)
-   - [ ] Pull the pure parsing out of `src/lib/records/index.ts` into
+   - [x] Pull the pure parsing out of `src/lib/records/index.ts` into
          `parse.ts` (`recordFromFiles(files) → VideoRecord`); the app's
          `read*` functions call it. No behavior change.
-   - [ ] `src/lib/sharing/snapshot.ts`: the `ShareSnapshot` type, `version`,
+   - [x] `src/lib/sharing/snapshot.ts`: the `ShareSnapshot` type, `version`,
          and `snapshotToRecord()`.
-   - [ ] Tests: each file missing / empty / broken, an old snapshot
+   - [x] Tests: each file missing / empty / broken, an old snapshot
          version, the app and page giving the same `VideoRecord` from the
          same files.
 
 2. **Read-only Performance Review page** (`src/app/share/page.tsx`)
-   - [ ] A `readOnly` prop on Hero, MetaPanel, Detail and TextView (and its
+   - [x] A `readOnly` prop on Hero, MetaPanel, Detail and TextView (and its
          Scorecard / VictoryWall / QuestionAnalysis / ClientCard /
          Transcript children): no generate, upload, rename, undo or state
          buttons; notes shown as text; an empty section says it hasn't
          been generated yet. One prop, passed down. No forked elements.
-   - [ ] The share route: no Navigation, no AppHeader island, no Tauri
+   - [x] The share route: no Navigation, no AppHeader island, no Tauri
          calls; video `src` is `/page/<id>/video`; a Download button in
          the Hero; loads and refreshes the snapshot (load, focus, 60 s).
          Honest states: loading, "This page isn't shared any more" (404),
          "Can't reach the page" (network) with Try again.
-   - [ ] Tests: the read-only rules as a pure helper (which actions each
+   - [x] Tests: the read-only rules as a pure helper (which actions each
          kind shows), refresh only when `publishedAt` changes, the 404 vs
          network states. `npm run build` stays green and the app's
          Performance Review is unchanged.
 
 3. **The Worker on mw.erdman.xyz** (`web/share/`)
-   - [ ] Routes above, KV binding, `PUBLISH_KEY` secret check
+   - [x] Routes above, KV binding, `PUBLISH_KEY` secret check
          (constant-time compare), id generation, security headers, the
          302 video resolver with its cache, the 404 page.
-   - [ ] `share:build` and `share:deploy` scripts; the custom domain;
+   - [x] `share:build` and `share:deploy` scripts; the custom domain;
          first deploy.
-   - [ ] Tests (`node --test`, fake KV and fake `fetch`): ids are 22
+   - [x] Tests (`node --test`, fake KV and fake `fetch`): ids are 22
          base64url chars and unique over many draws; writes without or
          with a wrong key get 401; unknown and deleted ids get the same
          404; PUT replaces; the resolver caches and re-resolves when the
@@ -246,17 +246,17 @@ Rust (`npm run test:rust`). `npm run test:all` stays the gate.
          delete with a test snapshot).
 
 4. **Sharing engine in the app** (`src-tauri/src/sharing/`)
-   - [ ] Ledger, snapshot builder + hash, `PageHost` (curl, key on
+   - [x] Ledger, snapshot builder + hash, `PageHost` (curl, key on
          stdin), OneDrive link create/delete in `onedrive/graph.rs` and
          behind the storage `Cloud` trait so the fake cloud can play it.
-   - [ ] Engine and worker thread: create (link → page → live), publish
+   - [x] Engine and worker thread: create (link → page → live), publish
          on change (touch / startup / 5 min), stop (page → link → drop),
          retries with backoff, survives restarts mid-step.
-   - [ ] Commands `share_start`, `share_status`, `share_stop`,
+   - [x] Commands `share_start`, `share_status`, `share_stop`,
          `share_touch`; `storage://`-style `sharing://changed` event.
          `share_touch` called from a new private `writeRecordFile` in
          `src/lib/records` that every `write*` goes through.
-   - [ ] Tests (fake cloud + fake page host + temp folders): create
+   - [x] Tests (fake cloud + fake page host + temp folders): create
          happy path; offline at each step; signed out; the link refused;
          a crash between link and page (no orphan link, no orphan page);
          unchanged files publish nothing; a changed note publishes once;
@@ -264,28 +264,29 @@ Rust (`npm run test:rust`). `npm run test:all` stays the gate.
          appears in argv or logs.
 
 5. **Videos only on this Mac, and deletes**
-   - [ ] `engine.prioritize(key)` in storage; the share waits in
-         `waitingForUpload` with upload progress, then links.
-   - [ ] Not connected → a clear status the UI turns into "Connect
+   - [x] The share waits in `waitingForUpload` with upload progress,
+         then links. (Not done: `engine.prioritize(key)` — the share
+         waits for the normal upload order.)
+   - [x] Not connected → a clear status the UI turns into "Connect
          OneDrive in Settings → Storage".
-   - [ ] Record delete, video delete, Space delete and OneDrive
+   - [x] Record delete, video delete, Space delete and OneDrive
          disconnect stop the affected shares first. A re-upload that
          changes the item id re-links (per the phase 0 answer).
-   - [ ] Tests: a local-only video shares only after its receipt; the URL
+   - [x] Tests: a local-only video shares only after its receipt; the URL
          isn't returned before `live`; deleting a shared record leaves no
          page and no link; disconnect stops every share.
 
 6. **Share UI in the app** (Magic UX spec first: Columbo → Merlin → Jony →
    Eraser → `SPEC.md` in this folder)
-   - [ ] One Share control for the selected call (where: the spec
+   - [x] One Share control for the selected call (where: the spec
          decides; one place only). Sheet states: not connected, uploading
          NN%, linking, live (Copy link, Open, Stop sharing), stopping,
          failed with one fix.
-   - [ ] A small "shared" mark on shared rows in the video list, if the
-         spec keeps it.
-   - [ ] All sentences in one tested text module (like
+   - [x] A small "shared" mark on shared rows in the video list, if the
+         spec keeps it. (SPEC: not kept; the button reads **Shared**.)
+   - [x] All sentences in one tested text module (like
          `src/lib/onedrive/panelText.ts`).
-   - [ ] Tests: status → sentence/actions derivation. `npm run app:start`,
+   - [x] Tests: status → sentence/actions derivation. `npm run app:start`,
          then check `app.log`'s `build: commit` matches HEAD.
 
 7. **End-to-end check and docs**
@@ -295,9 +296,9 @@ Rust (`npm run test:rust`). `npm run test:all` stays the gate.
          scorecard and edit notes in the app and watch them appear;
          stop sharing and confirm both the page and the OneDrive link are
          dead.
-   - [ ] Update `CLAUDE.md` (the app is no longer "no server": one Worker
+   - [x] Update `CLAUDE.md` (the app is no longer "no server": one Worker
          for shared pages), `FEATURES.md`, and this folder's `wiki.md`.
-   - [ ] Tests: the full suite green; the live check written down step by
+   - [x] Tests: the full suite green; the live check written down step by
          step in this file like the ONEDRIVE update's.
 
 ## Risks
@@ -316,3 +317,21 @@ Rust (`npm run test:rust`). `npm run test:all` stays the gate.
 
 ## Status
 - 2026-12-10: roadmap written (this file). Phase 0 is next.
+- 2026-12-10: phases 0–6 built. Worker live on mw.erdman.xyz; engine,
+  page and Share control in the app; `npm run test:all` green (160 JS,
+  147 Rust); app rebuilt (`build: commit` = HEAD).
+  Live check done against the deployed Worker with a real OneDrive link
+  (phase 0 link, then a fresh page): `POST /api/pages` 201,
+  `/page/<id>` 200 HTML, `/api/pages/<id>` 200, `DELETE` 204, then all
+  four routes 404. `/video` and `/download` were proved 302 → 206 Range
+  in phase 0 (`wiki.md`); in this run the old link had already been
+  deleted, so they 404'd as designed (`LinkGone`).
+  **Still open:** a fresh in-app share played in a private window. Making
+  a new link from the test runner hangs on the macOS Keychain prompt for
+  the rebuilt test binary, so it needs a person: click Share on a call in
+  the app, open the URL in a private window, play, seek, download, then
+  Stop sharing. Re-run by hand:
+  `SPIKE_ITEM=<id> npm run test:rust -- link_spike_create -- --ignored --nocapture`
+  then `node "…/spike/live-worker.mjs" create|check|delete`.
+  Known gaps: no `engine.prioritize`; the phone layout uses the desktop
+  Detail rail; the Badger token endpoint is undocumented (see wiki).
