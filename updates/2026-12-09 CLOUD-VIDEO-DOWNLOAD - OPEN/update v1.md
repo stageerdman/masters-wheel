@@ -51,3 +51,16 @@ carry on into transcription by itself.
   check in the running app (signed in to OneDrive) is left for user-test.
 - Known limit: no Stop while downloading (the Rust download can't be
   cancelled yet). A later step if it's needed.
+
+## Phase 5 — "still No such file or directory" (follow-up)
+- Root cause: the app in /Applications was still build f93da53. Phase 4 only
+  ran `app:build`, never `app:start`/`app:install`, so the fix never reached
+  the app the user opens. app.log showed `build: commit f93da53` on every
+  launch and no `fetch:` line for Michal Indi, ever.
+- Second gap closed: `use_local` now returns a `LocalUse` guard that keeps
+  the video pinned while ffprobe/ffmpeg read it. Before, in Always in cloud
+  mode a video that wasn't the selected record (or after switching records
+  mid-transcription) could be offloaded again right after download.
+  Test: `fetch::tests::always_in_cloud_keeps_the_video_home_while_it_is_read`.
+- Lesson: after a fix, run `npm run app:start` and check that app.log's
+  latest `build: commit <sha>` matches `git rev-parse --short HEAD`.

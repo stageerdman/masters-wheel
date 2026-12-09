@@ -29,6 +29,13 @@
   all Rust/Tauri projects on this machine. Not a Tauri config problem —
   just where to look for the bundle here.
 
+- `npm run app:build` alone does NOT update the app the user opens
+  (/Applications/Master's Wheel.app). A shipped fix once "didn't work"
+  only because of this. After any app change run `npm run app:start`, then
+  check the newest `build: commit <sha>` line in
+  `~/Library/Application Support/com.erdman.masterswheel/logs/app.log`
+  matches `git rev-parse --short HEAD`.
+
 ## Open questions for the next update (backend)
 - Where does backend logic live once it starts getting added: Rust-side
   Tauri commands, or calls out to an externally hosted API? Deliberately
