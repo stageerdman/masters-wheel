@@ -1,9 +1,9 @@
 // Brings a cloud-only video home before something reads the file (making a
 // transcript). The download runs on the caller's thread but goes through the
 // engine like the worker's own: the video is claimed so the worker never
-// writes the same .part file, and finish() moves it into place. Opening it
+// writes the same .part file, and finish() moves it into place. Using it
 // counts as watching it, so Smart keeps it; Always in cloud offloads it
-// again once nothing has it open.
+// again only once the reader lets go of it.
 
 use std::fmt;
 use std::path::Path;
@@ -54,22 +54,46 @@ impl From<CloudError> for FetchError {
     }
 }
 
-// Ok once `path` is on this Mac. `on_progress` hears 0–100 while it downloads.
-pub fn ensure_local(
-    service: &StorageService,
+// Keeps a video on this Mac while something reads it: Always in cloud
+// never offloads a pinned video. Unpins when dropped.
+pub struct LocalUse<'a> {
+    service: &'a StorageService,
+    key: Option<String>,
+}
+
+impl Drop for LocalUse<'_> {
+    fn drop(&mut self) {
+        if let Some(key) = &self.key {
+            self.service.update(|engine| engine.unpin(key));
+        }
+    }
+}
+
+// Ok once `path` is on this Mac; it stays there until the returned guard is
+// dropped, so hold it for as long as the file is read. `on_progress` hears
+// 0–100 while it downloads. A file the ledger doesn't know is used as is.
+pub fn use_local<'a>(
+    service: &'a StorageService,
     cloud: &dyn Cloud,
     path: &Path,
     on_progress: &(dyn Fn(u8) + Sync),
-) -> Result<(), FetchError> {
-    if path.exists() {
-        return Ok(());
+) -> Result<LocalUse<'a>, FetchError> {
+    let key = service.read(|engine| engine.key_for_path(path));
+    if let Some(key) = &key {
+        let disk = service.disk();
+        service.update(|engine| engine.video_opened(key, unix_now(), disk));
     }
+    let guard = LocalUse { service, key };
+    if !path.exists() {
+        fetch(service, cloud, path, on_progress)?;
+    }
+    Ok(guard)
+}
+
+fn fetch(service: &StorageService, cloud: &dyn Cloud, path: &Path, on_progress: &(dyn Fn(u8) + Sync)) -> Result<(), FetchError> {
     let (key, part, total) = cloud_copy(service, path)?;
     log::info!(target: "storage", "[{key}] fetch: downloading before use");
-    let disk = service.disk();
-    service.update(|engine| engine.video_opened(&key, unix_now(), disk));
     let result = report_progress(&part, total, on_progress, || download(service, cloud, &key, path));
-    service.update(|engine| engine.unpin(&key));
     match &result {
         Ok(()) => on_progress(100),
         Err(e) => log::warn!(target: "storage", "[{key}] fetch: {e:?}"),
@@ -215,7 +239,7 @@ mod tests {
 
         fn fetch(&self) -> (Result<(), FetchError>, Vec<u8>) {
             let heard = Mutex::new(Vec::new());
-            let result = ensure_local(&self.service, &self.cloud, &self.hero(), &|p| heard.lock().unwrap().push(p));
+            let result = use_local(&self.service, &self.cloud, &self.hero(), &|p| heard.lock().unwrap().push(p)).map(drop);
             (result, heard.into_inner().unwrap())
         }
 
@@ -236,6 +260,25 @@ mod tests {
         assert!(w.video().on_mac && w.video().last_watched_at.is_some());
         assert!(!part_path(&w.video(), w.dir.path()).exists());
         assert!(w.service.try_claim(KEY), "the claim was released");
+    }
+
+    // Broke before: under Always in cloud the worker offloaded the video
+    // right after the download, so ffprobe/ffmpeg found no file.
+    #[test]
+    fn always_in_cloud_keeps_the_video_home_while_it_is_read() {
+        let w = World::new("fetch-in-use");
+        w.service.update(|engine| engine.set_mode(Mode::AlwaysInCloud));
+        let next_step = || {
+            let disk = w.service.disk();
+            let step = w.service.update(|engine| engine.take_job(unix_now(), disk).map(|job| job.step));
+            w.service.release(KEY);
+            step
+        };
+        let reading = use_local(&w.service, &w.cloud, &w.hero(), &|_| {}).unwrap();
+        assert!(w.hero().exists());
+        assert_eq!(next_step(), None, "nothing offloads a video being read");
+        drop(reading);
+        assert_eq!(next_step(), Some(Step::Offload));
     }
 
     #[test]

@@ -13,7 +13,7 @@ use crate::onedrive::commands::blocking;
 use crate::onedrive::{CommandError, OneDriveSession};
 
 use super::cloud::GraphCloud;
-use super::fetch::ensure_local;
+use super::fetch::{FetchError, use_local};
 use super::model::{Mode, video_key};
 use super::service::{StorageService, unix_now};
 use super::status::{Overview, SwitchPreview, overview, preview_switch};
@@ -99,24 +99,33 @@ struct DownloadProgress {
     percent: u8,
 }
 
+// Runs `work` (blocking: call it off the main thread) with the video at
+// `path` on this Mac for its whole run: a cloud-only video comes home
+// first, telling DOWNLOAD_PROGRESS_EVENT how far it got, and nothing
+// offloads it until `work` is done.
+pub fn with_local_video<T>(app: &AppHandle, path: &str, work: impl FnOnce() -> T) -> Result<T, FetchError> {
+    let Some(storage) = app.try_state::<StorageService>() else {
+        return Ok(work());
+    };
+    let session = app.state::<OneDriveSession>();
+    let cloud = GraphCloud { session: &session };
+    let report = |percent| {
+        if let Err(e) = app.emit(DOWNLOAD_PROGRESS_EVENT, DownloadProgress { path: path.to_string(), percent }) {
+            log::warn!(target: "storage", "[fetch] progress: {e}");
+        }
+    };
+    let _home = use_local(&storage, &cloud, Path::new(path), &report)?;
+    Ok(work())
+}
+
 // Before something reads the video file (a transcript): brings a
 // cloud-only video home, telling DOWNLOAD_PROGRESS_EVENT how far it got.
 #[tauri::command]
 pub async fn storage_ensure_local(app: AppHandle, path: String) -> Result<(), CommandError> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let storage = app.state::<StorageService>();
-        let session = app.state::<OneDriveSession>();
-        let cloud = GraphCloud { session: &session };
-        let report = |percent| {
-            if let Err(e) = app.emit(DOWNLOAD_PROGRESS_EVENT, DownloadProgress { path: path.clone(), percent }) {
-                log::warn!(target: "storage", "[fetch] progress: {e}");
-            }
-        };
-        ensure_local(&storage, &cloud, Path::new(&path), &report)
-    })
-    .await
-    .map_err(|e| CommandError { kind: "download", message: format!("The download stopped: {e}") })?
-    .map_err(|e| CommandError { kind: "download", message: e.to_string() })
+    tauri::async_runtime::spawn_blocking(move || with_local_video(&app, &path, || ()))
+        .await
+        .map_err(|e| CommandError { kind: "download", message: format!("The download stopped: {e}") })?
+        .map_err(|e| CommandError { kind: "download", message: e.to_string() })
 }
 
 #[tauri::command]

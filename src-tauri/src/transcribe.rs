@@ -32,6 +32,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, State};
 
+use crate::storage::commands::with_local_video;
 use crate::util::resolve_binary;
 
 #[derive(Serialize)]
@@ -44,8 +45,17 @@ pub struct AudioTrack {
 // `probe_audio_streams`. Only `title` is read as a speaker-name hint for
 // the same reason noted there: muxers stamp a generic handler name on
 // nearly every stream, so only an explicit `title` tag is trustworthy.
+// The video stays on this Mac while it's probed (see with_local_video).
 #[tauri::command]
-pub fn probe_audio_tracks(source_path: String) -> Result<Vec<AudioTrack>, String> {
+pub async fn probe_audio_tracks(app: AppHandle, source_path: String) -> Result<Vec<AudioTrack>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        with_local_video(&app, &source_path, || probe_audio_streams(&source_path)).map_err(|e| e.to_string())?
+    })
+    .await
+    .map_err(|e| format!("Internal error reading the audio tracks ({e})."))?
+}
+
+fn probe_audio_streams(source_path: &str) -> Result<Vec<AudioTrack>, String> {
     let output = Command::new(resolve_binary("ffprobe"))
         .args([
             "-v",
@@ -56,7 +66,7 @@ pub fn probe_audio_tracks(source_path: String) -> Result<Vec<AudioTrack>, String
             "stream=index,channels:stream_tags=title",
             "-of",
             "json",
-            &source_path,
+            source_path,
         ])
         .output()
         .map_err(|e| format!("ffprobe isn't available ({e}). Install it with `brew install ffmpeg`."))?;
@@ -527,51 +537,13 @@ pub async fn generate_transcript(
     let control = JobControl::new();
     jobs.0.lock().unwrap().insert(job_id.clone(), control.clone());
 
-    let track_count = tracks.len();
     let result = tauri::async_runtime::spawn_blocking({
         let control = control.clone();
         let job_id = job_id.clone();
         move || -> Result<Vec<TrackTranscript>, String> {
-            let noise_model = crate::rnnoise::ensure_model(&app);
-            let mut results = Vec::with_capacity(tracks.len());
-            for (track_index, track) in tracks.into_iter().enumerate() {
-                if control.is_cancelled() {
-                    return Err(CANCELLED.to_string());
-                }
-                let progress = ProgressReporter {
-                    app: app.clone(),
-                    job_id: job_id.clone(),
-                    track_index,
-                    track_count,
-                    track_name: track.name.clone(),
-                };
-                progress.emit("extracting", None);
-                let tmp_path = std::env::temp_dir().join(format!(
-                    "masters-wheel-track-{}-{}.mp3",
-                    job_id,
-                    track.index
-                ));
-                let extraction =
-                    extract_track_to_mp3(&source_path, track.index, &tmp_path, noise_model.as_deref(), &control);
-                let response = extraction.and_then(|()| {
-                    if control.is_cancelled() {
-                        return Err(CANCELLED.to_string());
-                    }
-                    // Speaker separation here already comes from which
-                    // audio track a word was extracted from — diarization
-                    // would be redundant (and is Voice Training's own
-                    // option, see generate_voice_transcript below).
-                    transcribe_mp3_with_elevenlabs(&api_key, &tmp_path, false, &control, &progress)
-                });
-                let _ = std::fs::remove_file(&tmp_path);
-                let value = response?;
-                results.push(TrackTranscript {
-                    index: track.index,
-                    name: track.name,
-                    words: words_from_elevenlabs_response(&value),
-                });
-            }
-            Ok(results)
+            // The video stays on this Mac until every track is extracted.
+            with_local_video(&app, &source_path, || transcribe_tracks(&app, &job_id, &source_path, tracks, &api_key, &control))
+                .map_err(|e| e.to_string())?
         }
     })
     .await
@@ -579,6 +551,52 @@ pub async fn generate_transcript(
 
     jobs.0.lock().unwrap().remove(&job_id);
     result
+}
+
+fn transcribe_tracks(
+    app: &AppHandle,
+    job_id: &str,
+    source_path: &str,
+    tracks: Vec<TrackSelection>,
+    api_key: &str,
+    control: &JobControl,
+) -> Result<Vec<TrackTranscript>, String> {
+    let track_count = tracks.len();
+    let noise_model = crate::rnnoise::ensure_model(app);
+    let mut results = Vec::with_capacity(track_count);
+    for (track_index, track) in tracks.into_iter().enumerate() {
+        if control.is_cancelled() {
+            return Err(CANCELLED.to_string());
+        }
+        let progress = ProgressReporter {
+            app: app.clone(),
+            job_id: job_id.to_string(),
+            track_index,
+            track_count,
+            track_name: track.name.clone(),
+        };
+        progress.emit("extracting", None);
+        let tmp_path = std::env::temp_dir().join(format!("masters-wheel-track-{}-{}.mp3", job_id, track.index));
+        let extraction = extract_track_to_mp3(source_path, track.index, &tmp_path, noise_model.as_deref(), control);
+        let response = extraction.and_then(|()| {
+            if control.is_cancelled() {
+                return Err(CANCELLED.to_string());
+            }
+            // Speaker separation here already comes from which
+            // audio track a word was extracted from — diarization
+            // would be redundant (and is Voice Training's own
+            // option, see generate_voice_transcript below).
+            transcribe_mp3_with_elevenlabs(api_key, &tmp_path, false, control, &progress)
+        });
+        let _ = std::fs::remove_file(&tmp_path);
+        let value = response?;
+        results.push(TrackTranscript {
+            index: track.index,
+            name: track.name,
+            words: words_from_elevenlabs_response(&value),
+        });
+    }
+    Ok(results)
 }
 
 // Voice Training's own transcription entry point: one clip, one audio
