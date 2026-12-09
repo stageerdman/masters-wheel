@@ -16,7 +16,10 @@ type TranscriptionProgressProps = {
   subject?: string;
 };
 
+const DETERMINATE_STAGES: GenerateStage[] = ["downloading", "uploading"];
+
 function stageText(stage: GenerateStage, percent: number | null): string {
+  if (stage === "downloading") return `Downloading from OneDrive${percent !== null ? ` · ${percent}%` : "…"}`;
   if (stage === "extracting") return "Preparing audio…";
   if (stage === "uploading") return `Uploading to ElevenLabs${percent !== null ? ` · ${percent}%` : "…"}`;
   return "ElevenLabs is transcribing…";
@@ -39,7 +42,7 @@ export function TranscriptionProgress({ stage, percent, startedAt, subject }: Tr
     return () => window.clearInterval(timer);
   }, []);
 
-  const determinate = stage === "uploading" && percent !== null;
+  const determinate = DETERMINATE_STAGES.includes(stage) && percent !== null;
 
   return (
     <div className={`${styles.root} ${position.root}`} data-construction role="status" aria-live="polite">

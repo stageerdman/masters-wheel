@@ -43,6 +43,16 @@ export function TranscriptGenerating({ state, onStop, onRetry, onDismiss }: Tran
     );
   }
 
+  // Bringing the video home from OneDrive first; it carries straight on
+  // into the track picker, and there's nothing to stop mid-download.
+  if (state.status === "downloading") {
+    return (
+      <div className={`${styles.root} ${position.root}`} data-construction>
+        <TranscriptionProgress stage="downloading" percent={state.percent} startedAt={state.startedAt} />
+      </div>
+    );
+  }
+
   return (
     <div className={`${styles.root} ${position.root}`} data-construction>
       <TranscriptionProgress

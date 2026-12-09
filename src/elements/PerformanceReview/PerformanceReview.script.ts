@@ -44,7 +44,8 @@ import { generateClientCard as generateRealClientCard } from "@/lib/clientCard/g
 import type { ClientCard } from "@/lib/clientCard";
 import { readSettings, type ScorecardCriterionDef } from "@/lib/settings";
 import { setActiveTaggedResource } from "@/lib/mcp/activeTaggedResource";
-import { videoClosed, videoOpened } from "@/lib/onedrive/storage";
+import { ensureLocalVideo, videoClosed, videoOpened } from "@/lib/onedrive/storage";
+import { errorMessage } from "@/lib/onedrive/commandError";
 import { getActiveSpace } from "@/lib/spaces/activeSpaceStore";
 import {
   GENERATE_CANCELLED,
@@ -465,15 +466,49 @@ export function usePerformanceReviewData() {
   // started from it is never tied to whatever `selectedId` happens to be
   // later (the modal's own backdrop blocks switching records while it's
   // open, but this keeps the two from silently drifting apart regardless).
-  const openGenerateTranscript = useCallback(async () => {
-    if (!selectedId) return;
-    const id = selectedId;
-    const summary = summaries.find((item) => item.id === id);
-    const path = summary?.heroFileName ? await heroAbsolutePath(id, summary.heroFileName) : null;
-    setGenerateTranscriptRecordId(id);
-    setGenerateTranscriptSourcePath(path);
-    setIsGenerateTranscriptOpen(true);
-  }, [selectedId, summaries]);
+  // A video kept only in OneDrive (Smart / Always in cloud) is brought home
+  // first — the track picker's probe needs the real file — with progress in
+  // the transcript slot.
+  const openGenerateTranscriptFor = useCallback(
+    async (id: string) => {
+      const summary = summaries.find((item) => item.id === id);
+      const path = summary?.heroFileName ? await heroAbsolutePath(id, summary.heroFileName) : null;
+      if (path && !(await bringVideoHome(id, path, null))) return;
+      setGenerateTranscriptRecordId(id);
+      setGenerateTranscriptSourcePath(path);
+      setIsGenerateTranscriptOpen(true);
+    },
+    [summaries]
+  );
+
+  const openGenerateTranscript = useCallback(() => {
+    if (selectedId) openGenerateTranscriptFor(selectedId);
+  }, [selectedId, openGenerateTranscriptFor]);
+
+  // Shows "Downloading from OneDrive" only once a download really starts
+  // (a video already on this Mac resolves at once, with no flash), and
+  // turns a failure into the record's error state. `selections` is what
+  // "Try again" resumes with: null = start over at the track picker.
+  async function bringVideoHome(recordId: string, path: string, selections: TrackSelection[] | null) {
+    const startedAt = Date.now();
+    try {
+      await ensureLocalVideo(path, (percent) =>
+        setGenerationByRecord((prev) => ({ ...prev, [recordId]: { status: "downloading", percent, startedAt } }))
+      );
+      setGenerationByRecord((prev) => {
+        if (prev[recordId]?.status !== "downloading") return prev;
+        const next = { ...prev };
+        delete next[recordId];
+        return next;
+      });
+      return true;
+    } catch (error) {
+      console.error("[PerformanceReview] bringVideoHome failed", { recordId, path, error });
+      const message = errorMessage(error);
+      setGenerationByRecord((prev) => ({ ...prev, [recordId]: { status: "error", message, sourcePath: path, selections } }));
+      return false;
+    }
+  }
 
   function closeGenerateTranscript() {
     setIsGenerateTranscriptOpen(false);
@@ -551,9 +586,17 @@ export function usePerformanceReviewData() {
     (recordId: string) => {
       const state = generationByRecord[recordId];
       if (state?.status !== "error") return;
-      startGenerateTranscript(recordId, state.sourcePath, state.selections);
+      const { sourcePath, selections } = state;
+      if (!selections) {
+        openGenerateTranscriptFor(recordId);
+        return;
+      }
+      // The video may have gone back to the cloud since the failed try.
+      bringVideoHome(recordId, sourcePath, selections).then((home) => {
+        if (home) startGenerateTranscript(recordId, sourcePath, selections);
+      });
     },
-    [generationByRecord, startGenerateTranscript]
+    [generationByRecord, startGenerateTranscript, openGenerateTranscriptFor]
   );
 
   function dismissGenerateTranscriptError(recordId: string) {

@@ -3,6 +3,7 @@
 // Videos are named by Space id + record id (folders can be renamed).
 
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 
 export type StorageMode = "backup" | "smart" | "alwaysInCloud";
 
@@ -114,4 +115,26 @@ export function disconnectStorage(downloadFirst: boolean): Promise<void> {
 
 export function stopDisconnecting(): Promise<void> {
   return invoke("storage_stop_disconnect");
+}
+
+export const DOWNLOAD_PROGRESS_EVENT = "storage://download-progress";
+
+type DownloadProgress = { path: string; percent: number };
+
+// Makes sure the video at `path` is on this Mac before something reads it:
+// brings a cloud-only copy home from OneDrive, reporting 0..100. Resolves at
+// once when the file is already here. Rejects with a plain message (offline,
+// signed out, missing in OneDrive).
+export async function ensureLocalVideo(
+  path: string,
+  onProgress: (percent: number) => void,
+): Promise<void> {
+  const unlisten = await listen<DownloadProgress>(DOWNLOAD_PROGRESS_EVENT, (event) => {
+    if (event.payload.path === path) onProgress(event.payload.percent);
+  });
+  try {
+    await invoke("storage_ensure_local", { path });
+  } finally {
+    unlisten();
+  }
 }

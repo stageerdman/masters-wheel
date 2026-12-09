@@ -64,7 +64,9 @@ export async function transcribeVoiceClip(
 // "uploading" carries a live percentage (curl's progress meter, see
 // src-tauri/src/transcribe.rs); "processing" = the whole file is sent and
 // we're only waiting on ElevenLabs.
-export type GenerateStage = "extracting" | "uploading" | "processing";
+// "downloading" = bringing a cloud-only video home from OneDrive first
+// (Performance Review only), with a live percentage.
+export type GenerateStage = "downloading" | "extracting" | "uploading" | "processing";
 
 // Shared by every running-job state below: `startedAt` (ms since epoch,
 // set when the job starts and kept across progress updates) drives the
@@ -177,10 +179,13 @@ function mergeSegmentsIntoBlocks(segments: Block[]): Block[] {
 // A record's live Generate Transcript state, as tracked by
 // PerformanceReview.script.ts's per-record `generationByRecord` and
 // rendered by Transcript/children/TranscriptGenerating in place of the
-// usual upload/generate prompt.
+// usual upload/generate prompt. "downloading" comes before the track
+// picker (it needs the file); an error there has no selections yet, so
+// "Try again" starts over from the download.
 export type TranscriptGenerationState =
   | ({ status: "running"; jobId: string; trackIndex: number; trackCount: number; trackName: string } & RunningProgress)
-  | { status: "error"; message: string; sourcePath: string; selections: TrackSelection[] };
+  | { status: "downloading"; percent: number | null; startedAt: number }
+  | { status: "error"; message: string; sourcePath: string; selections: TrackSelection[] | null };
 
 export type DialogueEntry = { speaker: string; seconds: number; text: string };
 
