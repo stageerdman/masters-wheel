@@ -18,6 +18,9 @@ mod curl;
 pub mod drive;
 mod error;
 mod graph;
+pub mod link;
+#[cfg(test)]
+mod link_spike;
 mod loopback;
 mod pkce;
 mod session;
