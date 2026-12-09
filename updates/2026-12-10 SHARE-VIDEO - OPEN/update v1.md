@@ -335,3 +335,19 @@ Rust (`npm run test:rust`). `npm run test:all` stays the gate.
   then `node "…/spike/live-worker.mjs" create|check|delete`.
   Known gaps: no `engine.prioritize`; the phone layout uses the desktop
   Detail rail; the Badger token endpoint is undocumented (see wiki).
+- 2026-12-10 (review round 1): **BLOCKED on a person.** Columbo asked for
+  the in-app run below. The agent can't click in the app or approve the
+  Keychain prompt; the user was asked and didn't answer within 30 min.
+  Checklist for whoever runs it (record results here):
+  1. App → Performance Review → a call with a video → Share → Copy link;
+     approve Keychain with "Always Allow".  — not run
+  2. Private window, no login: results + notes show, video plays,
+     transcript click seeks, Download saves.  — not run
+  3. Edit a note in the app → page updates on reload.  — not run
+  4. Stop sharing → same link shows "This review isn't shared."  — not run
+  5. While the Keychain prompt waits, the panel shows a busy state.
+     — not run by hand. From the code: links are made on the `sharing`
+     worker thread (`sharing/service.rs` `run`), and the ledger lock isn't
+     held during a step. So `share_status` keeps answering, and the panel
+     shows "Sharing…" (button disabled, `aria-busy`) with Cancel
+     (`shareText.ts`, `linking`).
