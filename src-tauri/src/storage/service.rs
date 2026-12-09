@@ -173,7 +173,7 @@ impl StorageService {
                 continue;
             }
             let (now, disk) = (unix_now(), self.disk());
-            let Some(job) = self.engine().plan(now, disk) else {
+            let Some(job) = self.engine().take_job(now, disk) else {
                 self.idle();
                 continue;
             };

@@ -2,7 +2,7 @@
 // and what a finished job means for the ledger (finish). The slow part of
 // each job runs in work.rs, outside the lock the service holds around this.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use super::cloud::CloudError;
@@ -50,11 +50,38 @@ pub struct Engine {
     // Videos playing or being transcribed (rule 3), with a use count.
     pins: HashMap<String, u32>,
     backoff: HashMap<String, Backoff>,
+    // Videos with a job running outside the lock: the worker's, or a
+    // download someone is waiting on. plan() leaves them alone; finish()
+    // releases them.
+    claimed: HashSet<String>,
 }
 
 impl Engine {
     pub fn new(ledger: Ledger, wheel_root: PathBuf) -> Self {
-        Self { ledger, health: Health::default(), wheel_root, pins: HashMap::new(), backoff: HashMap::new() }
+        Self {
+            ledger,
+            health: Health::default(),
+            wheel_root,
+            pins: HashMap::new(),
+            backoff: HashMap::new(),
+            claimed: HashSet::new(),
+        }
+    }
+
+    // False when another job already runs on this video.
+    pub fn claim(&mut self, key: &str) -> bool {
+        self.claimed.insert(key.to_string())
+    }
+
+    pub fn release(&mut self, key: &str) {
+        self.claimed.remove(key);
+    }
+
+    // The next job, already claimed, so no one else starts it meanwhile.
+    pub fn take_job(&mut self, now: u64, disk: Option<DiskSpace>) -> Option<Job> {
+        let job = self.plan(now, disk)?;
+        self.claim(&job.key);
+        Some(job)
     }
 
     pub fn wheel_root(&self) -> &Path {
@@ -204,6 +231,7 @@ impl Engine {
         self.ledger
             .videos
             .iter()
+            .filter(|(key, _)| !self.claimed.contains(*key))
             .filter(|(key, _)| self.backoff.get(*key).is_none_or(|b| now >= b.until))
             .map(|(key, video)| (key, video, next_step(video, &self.conditions(video, now, disk))))
             .filter(|(_, _, step)| *step != Step::Wait)
@@ -213,6 +241,7 @@ impl Engine {
 
     pub fn finish(&mut self, job: &Job, outcome: Outcome, now: u64, disk: Option<DiskSpace>) {
         log::info!(target: "storage", "[{}] {:?} -> {}", job.key, job.step, describe(&outcome));
+        self.release(&job.key);
         if let Outcome::Failed(error) = outcome {
             return self.failed(&job.key, error, now);
         }

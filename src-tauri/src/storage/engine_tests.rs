@@ -51,7 +51,7 @@ impl World {
 
     // Runs one job; returns its step, or None when there's nothing to do.
     fn step(&mut self, now: u64, disk: Option<DiskSpace>) -> Option<Step> {
-        let job = self.engine.plan(now, disk)?;
+        let job = self.engine.take_job(now, disk)?;
         let outcome = perform(&job, &self.cloud, &self.context());
         self.engine.finish(&job, outcome, now, disk);
         Some(job.step)
@@ -134,6 +134,22 @@ fn smart_keeps_fourteen_days_then_brings_it_home_when_watched() {
     w.engine.unpin(KEY);
     assert!(w.settle(later + 14 * DAY, ROOMY).is_empty(), "watched 13 days ago: stays");
     assert_eq!(w.settle(later + 15 * DAY, ROOMY), vec![Step::Offload]);
+}
+
+// A video being fetched for a transcript must not be downloaded twice into
+// the same .part file by the worker.
+#[test]
+fn a_claimed_video_is_left_alone_until_its_job_finishes() {
+    let mut w = World::new(Mode::Backup);
+    let job = w.engine.take_job(T0, ROOMY).expect("an upload to do");
+    assert!(!w.engine.claim(KEY), "the worker's job holds it");
+    assert!(w.engine.plan(T0, ROOMY).is_none());
+    let outcome = perform(&job, &w.cloud, &w.context());
+    w.engine.finish(&job, outcome, T0, ROOMY);
+    assert!(w.engine.claim(KEY), "finish released it");
+    assert!(w.engine.plan(T0, ROOMY).is_none());
+    w.engine.release(KEY);
+    assert!(w.engine.plan(T0, ROOMY).is_some());
 }
 
 #[test]

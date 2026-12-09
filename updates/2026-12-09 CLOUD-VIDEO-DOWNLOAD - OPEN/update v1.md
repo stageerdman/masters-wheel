@@ -33,7 +33,8 @@ carry on into transcription by itself.
   "Downloading from OneDrive… NN%" in the transcript panel's progress spot.
 
 ## Phases
-1. [ ] Engine: claim/release so plan() skips a key being fetched; tests.
+1. [x] Engine: claim/release so plan() skips a key being fetched; tests.
+       (take_job = plan + claim under one lock; finish() releases.)
 2. [ ] fetch.rs: ensure_local with progress callback + error sentences;
        tests on the fake cloud (missing local file → downloaded; offline;
        signed out; not found; already local).
