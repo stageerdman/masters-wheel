@@ -13,11 +13,13 @@
 //   local.rs   - file operations on this Mac (webloc, chunks)
 //   status.rs  - the overview the UI shows
 //   service.rs - the background worker thread
+//   fetch.rs   - brings a cloud-only video home before it's read
 //   commands.rs - Tauri commands
 
 pub mod cloud;
 pub mod commands;
 mod engine;
+mod fetch;
 mod layout;
 mod ledger;
 mod local;

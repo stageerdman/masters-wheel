@@ -43,6 +43,15 @@ impl FakeCloud {
         self.0.lock().unwrap().sessions.clear();
     }
 
+    // A file that's already in OneDrive; returns its item id.
+    pub fn put(&self, path: &str, bytes: &[u8]) -> String {
+        let mut state = self.0.lock().unwrap();
+        state.next_id += 1;
+        let id = format!("item{}", state.next_id);
+        state.items.insert(id.clone(), (path.into(), bytes.to_vec()));
+        id
+    }
+
     pub fn remove_item(&self, id: &str) {
         self.0.lock().unwrap().items.remove(id);
     }

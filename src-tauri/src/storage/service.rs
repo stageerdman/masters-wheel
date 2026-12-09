@@ -67,7 +67,7 @@ impl StorageService {
         service
     }
 
-    fn new(ledger: Ledger, ledger_path: PathBuf, wheel_root: PathBuf, scratch: PathBuf, changed: Box<dyn Fn() + Send + Sync>) -> Self {
+    pub(super) fn new(ledger: Ledger, ledger_path: PathBuf, wheel_root: PathBuf, scratch: PathBuf, changed: Box<dyn Fn() + Send + Sync>) -> Self {
         let context = Context { wheel_root: wheel_root.clone(), scratch, chunk_size: CHUNK_SIZE };
         Self(Arc::new(Shared {
             engine: Mutex::new(Engine::new(ledger, wheel_root)),
@@ -144,6 +144,19 @@ impl StorageService {
         Some(url)
     }
 
+    pub(super) fn context(&self) -> &Context {
+        &self.0.context
+    }
+
+    // False while another job (the worker's, or another download) runs on it.
+    pub(super) fn try_claim(&self, key: &str) -> bool {
+        self.engine().claim(key)
+    }
+
+    pub(super) fn release(&self, key: &str) {
+        self.engine().release(key);
+    }
+
     fn engine(&self) -> MutexGuard<'_, Engine> {
         self.0.engine.lock().expect("storage engine mutex poisoned")
     }
@@ -185,7 +198,7 @@ impl StorageService {
     // Disk space is read before the engine lock: `disk()` takes that same
     // lock, and a std Mutex taken twice deadlocks the worker (and then every
     // command waiting on the engine).
-    fn finish_job(&self, job: &Job, outcome: Outcome) {
+    pub(super) fn finish_job(&self, job: &Job, outcome: Outcome) {
         let disk = self.disk();
         self.engine().finish(job, outcome, unix_now(), disk);
         self.save();
