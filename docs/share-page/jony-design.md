@@ -273,3 +273,22 @@ From `eraser-review.md`. All seven were small and concrete, so Columbo (captain)
 | E7 | Merlin's and Jony's words disagreed | Jony's words win; `SPEC.md` carries only them; `shareText.ts` is the one place in code | Applied (`SPEC.md`) |
 
 Sign-off: all Eraser changes applied. `SPEC.md` is the final word for the builder.
+
+## v2 — icon
+
+**User goal, unchanged:** link in the clipboard in 2 clicks; the viewer plays or downloads in 1 tap.
+
+**What moved.** Share left the Hero title row and became an icon at the header's right edge, right after the cloud. The cloud answers "where is my video?"; "who can see it?" is the next question, so the answer sits beside it. The title row is the review's own content again, with nothing to click.
+
+**What it looks like.** A twin of the cloud icon: 28 px, 18 px Phosphor `LinkSimple` in the same regular weight, muted, darker on hover, accent focus ring. Different glyph, same everything else. Live = the glyph turns accent. Problem = the cloud's 5 px accent dot. The tooltip and the screen-reader name are one string (`iconLabel`), so they can't drift apart.
+
+**What was removed, and why**
+- The text button (**Share / Sharing… / Shared**): its words now live in the tooltip, and the colour says "live" without them. One less labelled thing in the review.
+- `TOOLTIP` "Make a link anyone can open": the consent line in the popover says it better, at the moment it matters.
+- `min-width`, borders and the `.titleRow` wrapper's job for Share: the icon needs none of them.
+- Popover: no inner borders or dividers; spacing alone (0.5 rem rows, 0.875 rem padding, 280 px, the cloud's shell) gives the order.
+- Public page: the bordered Download became the page's one filled button, so the eye lands on it without a frame. On a phone it moves under the video, full width, 44 px. Try again uses the same button.
+
+**Kept as is:** every popover state S1–S14, every word except the tooltip, the 2-click and 3-click step counts, and the public page's video area (owned by Uncle Bob's fix).
+
+**Step count:** Share → Copy link = 2 clicks (unchanged). Stop = 3 (unchanged). Viewer Download = 1 tap (unchanged; on a phone it is now under the thumb).

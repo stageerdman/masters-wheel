@@ -13,31 +13,34 @@ Full reasoning, ASCII layouts and accessibility notes: `jony-design.md` (with Er
 
 | Roadmap said | Spec decides | Why |
 |---|---|---|
-| Share "where: the spec decides" | **Hero title row, right side. Nowhere else** (no header island, context menu or shortcut) | One place per action, next to the thing shared |
+| Share "where: the spec decides" | **v2: an icon at the header's right edge, beside the cloud. Nowhere else** (no title-row button, context menu or shortcut) | The cloud already says where the video lives; sharing it is the next thought, so it sits next to it. One place per action |
 | Sheet with Copy link, **Open**, Stop sharing | **Open is cut** | Second action next to Copy; paste in a browser to check |
-| "Shared" mark on rows "if the spec keeps it" | **Not kept**. The Share button reads **Shared** | A fourth mark in a quiet row |
+| "Shared" mark on rows "if the spec keeps it" | **Not kept**. The Share icon turns accent when live | A fourth mark in a quiet row |
 | Empty section "hasn't been generated yet" | **Empty views are hidden** (`visibleKinds(record)`); no views → no Detail | The viewer can't act on a placeholder |
 | 404 copy "This page isn't shared any more" | **"This review isn't shared."** + *"Ask the person who sent it for a new link."* | The Worker can't tell stopped from unknown; this is true for both |
 | Privacy: "say plainly what becomes public" | The consent line below, shown **before** the link exists | Consent before publishing |
 
 ## Part 1 · Share control in the app
 
-`src/elements/PerformanceReview/children/ShareControl/` (button + popover), rendered by `Hero` only when `!readOnly` **and** the call has a video. In `Hero.position.module.css`, wrap the title and the control in a new `.titleRow` (`display:flex; align-items:baseline; justify-content:space-between; gap:1rem`).
+`src/elements/PerformanceReview/children/ShareControl/` (icon + popover). **v2:** `PerformanceReview.tsx` puts it in the header accessory, in a `.headerIcons` row (`display:flex; align-items:center; gap:4px`): **cloud, then Share**, at the header's right edge. Rendered only in the app (never on the public page) and only when the call has a video (`selected.heroFileName`). The Hero has no Share button any more; its `titleAction` slot is used only by the public page's Download.
 
-- **Button:** CloudStatus `.retry` look (copy the rules, don't import across elements), 28px tall, padding 0 0.75rem, `min-width: 6.5rem`, centred text, no icon, focus ring `box-shadow: 0 0 0 2px var(--color-accent)`.
-- **Popover:** `AnchoredPopup` + `useAnchoredPopup`, `role="dialog"`, `aria-label="Share this review"`, width 18rem, CloudStatus `.panel` padding. Escape or outside click closes; closing never cancels anything. Focus goes to the primary button on open, back to Share on close.
-- **Popover order (only rows that apply):** notice line (`<strong>` lead + rest) → stopped line → consent line (muted) → one primary button (full width, accent, 32px) **or** one fix link (never both) → one quiet text button (muted, 32px).
+- **Icon:** a twin of the CloudStatus icon (copy the rules, don't import across elements): 28 × 28 px button, no background or border, Phosphor **`LinkSimple`, 18 px, weight `regular`**, colour `--color-text-muted`, hover `--color-text` (150 ms; instant with reduced motion), focus ring `box-shadow: 0 0 0 2px var(--color-accent)`. A different glyph from the cloud, same everything else. CloudStatus got the same hover so the pair behaves alike.
+- **Live:** the glyph turns `--color-accent`. No badge, no words.
+- **Problem** (`failed`, or `live` + `linkBroken`): glyph stays muted; a 5 px accent `.dot` sits bottom-right, ringed with 1.5 px of surface (same as CloudStatus).
+- **Name:** `title` (the tooltip) and `aria-label` are the same string, `iconLabel(status)`, so what you hover is what a screen reader says. `aria-haspopup="dialog"`, `aria-expanded`.
+- **Popover:** `AnchoredPopup` + `useAnchoredPopup` (CloudStatus's shell), `role="dialog"`, `aria-label="Share this review"`, width 280 px, padding 0.875rem, rows 0.5rem apart, no inner borders or dividers. Escape or outside click closes; closing never cancels anything. Focus goes to the primary button on open, back to the icon on close.
+- **Popover order (only rows that apply):** notice line (`<strong>` lead + rest) → stopped line → consent line (muted) → one primary button (full width, accent fill, `--color-on-chip` text, 32 px) **or** one fix link (accent text, never both) → one quiet text button (muted, centred).
 
-### Button label
+### Icon label (tooltip and `aria-label`)
 
-| State | Label |
-|---|---|
-| none | **Share** (tooltip "Make a link anyone can open") |
-| waitingForUpload, linking, publishing | **Sharing…** |
-| live | **Shared** |
-| live + linkBroken | **Shared** + accent `.dot`, `aria-label` "Shared. The link has a problem" |
-| stopping | **Stopping…** |
-| failed | **Share** + accent `.dot`, `aria-label` "Share. Couldn't make the link" |
+| State | Label | Glyph |
+|---|---|---|
+| none | **Share** | muted |
+| waitingForUpload, linking, publishing | **Sharing…** | muted |
+| live | **Shared** | accent |
+| live + linkBroken | **Shared. The link has a problem** | muted + accent dot |
+| stopping | **Stopping…** | muted |
+| failed | **Share. Couldn't make the link** | muted + accent dot |
 
 ### Popover states
 
@@ -65,17 +68,17 @@ All fix links go to `/settings?section=storage` (CloudStatus `.link` style).
 **Fixed words**
 - `CONSENT`: "Anyone with the link can watch and download the video, and read your notes, the call details and the review. Later changes show up too."
 - `STOPPED_LINE`: "Link stopped. Anyone who opens it now sees that it's no longer shared."
-- `TOOLTIP`: "Make a link anyone can open"
+- (v2 removed `TOOLTIP`: the tooltip is the icon label above.)
 
 **Rules**
 - **Cancel** in S2, S3, S11 cancels the share only, with no confirm; the OneDrive upload keeps going under the OneDrive rules. The button goes back to **Share** at once. **Stop sharing** appears only when a link exists, and always goes through S6.
-- **Auto-copy only while the popover is open.** If the share goes live with the popover closed, nothing touches the clipboard; the button reads **Shared** and Copy link waits.
+- **Auto-copy only while the popover is open.** If the share goes live with the popover closed, nothing touches the clipboard; the icon turns accent and Copy link waits.
 - "Link copied" shows only after the server says live **and** the clipboard write worked. Sharing again after a stop makes a new link; nothing extra is said.
 - An `aria-live="polite"` region in the popover announces "Link copied" and "Link stopped".
-- No toasts, no sounds, no red. Nothing outside the button and the popover.
+- No toasts, no sounds, no red. Nothing outside the icon and the popover.
 
 **Text module** `src/lib/sharing/shareText.ts` (relative imports only, `node --test`, like `src/lib/onedrive/panelText.ts`), the only place these words live in code:
-- `buttonLabel(status) → string`
+- `buttonLabel(status) → string`, `problemLabel(status) → string | null`, `iconLabel(status) → string` (= problem label, else button label)
 - `shareView(status, ui) → { notice: {lead, rest} | null; showConsent; stoppedLine; primary: {label, action, enabled} | null; fix: {label, href} | null; secondary: "stop" | "cancel" | null }`
 - Tests: one per row above; no row has both `primary` and `fix`; S13 and S9 never show Copy link; S2, S3, S11 never show "Stop sharing"; `justStopped` on S1 shows the stopped line.
 
@@ -88,14 +91,14 @@ Route `src/app/share/page.tsx`: the app's own `Hero` and `Detail` with `readOnly
 - Above the title: **SHARED REVIEW** (`--text-size-micro`, muted, uppercase, letter-spacing 0.04em).
 - Title: same `<h1>`, no rename, no hover, `cursor: default`.
 - Facts line: MetaPanel's words (date · outcome · amount, each only when set) as a plain muted `<p>`; description under it only if present.
-- **Download · 1.2 GB** in the title row's right slot, Share's style and `min-width`; size via `formatBytes`. A plain `<a href="/page/<id>/download" download>`. The Worker names the file after the review title + extension. No progress UI.
+- **Download · 1.2 GB** in the title row's right slot (Hero `titleAction`): the page's one action, so it is the one filled thing on it — accent fill, `--color-on-chip` text, no border, radius 8px, 32 px tall, weight 500, hover brightens; size via `formatBytes`. A plain `<a href="/page/<id>/download" download>`. The Worker names the file after the review title + extension. No progress UI.
 - Video: `MediaPlayer` (`src/elements/MediaPlayer/MediaPlayer.tsx`), `src="/page/<id>/video"`, `preload="metadata"`, native controls, **`controlsList="nodownload"`** via a new optional prop (only the public page passes it). This keeps one Download.
 - Notes: right under the video, a non-focusable `<div>` labelled "Notes", `white-space: pre-wrap`, body size, padding 0.75rem, no border. **Empty → not rendered.**
 - Detail: only `visibleKinds(record)`. Bookmark `title`/`aria-label` = `CONTENT_KIND_META[kind].name` (never `.label`, which is "QA"/"SC"…). Split stored under `localStorage` key `share-detail-split`. No visible kinds → no Detail, and media capped at `max-width: 960px`.
 
 ### Phone (< 720 px)
 - One column, page scrolls, padding `1rem`, video edge to edge.
-- **Download** moves under the video as an accent text button, 44 px tall.
+- **Download** moves under the video: same filled button, full width (1rem side margins), 44 px tall. Built as the same link rendered twice (`.downloadDesktop` in the title row, `.downloadPhone` after the Hero); CSS shows exactly one. The video container is untouched.
 - Detail becomes a row of named tabs (`.name`, 44 px), one pane, no split. First visible kind selected. Tapping a transcript line seeks and scrolls the video into view.
 
 ### `readOnly` removes (gone, never disabled)
@@ -113,7 +116,7 @@ Helper `src/lib/sharing/readOnly.ts` (relative imports only): `readOnlyActions(k
 | P4 | buffering (`waiting`) | **Loading video…** after 400 ms; gone on `playing`, no fade |
 | P5 | video `error` / 302 fails | **The video isn't available right now.** Download is removed; title, notes and detail stay |
 | P6 | 404 from `/api/pages/:id` | only: **This review isn't shared.** / *Ask the person who sent it for a new link.* Tab title "Shared review" |
-| P7 | network error on first load | **Can't reach the page.** + **Try again** (Download's style) |
+| P7 | network error on first load | **Can't reach the page.** + **Try again** (Download's style, 44 px) |
 | P8 | refresh (focus / 60 s) with a new `publishedAt` | update in place, no motion; **never remount the player** |
 | P9 | refresh gets 404 | switch to P6 at once |
 | P10 | refresh fails while shown | nothing changes; retry next tick |
@@ -132,4 +135,5 @@ Only `settle-in` (opacity 0 → 1, 600 ms `cubic-bezier(0.2,0,0,1)`) for "Link c
 
 - Share → Copy link puts a working link in the clipboard in 2 clicks; stopping takes 3 (with the confirm).
 - The public page has no navigation, no generate/edit controls, visible notes, one Download, and passes P1–P10 on laptop and phone.
-- `shareText.ts` and `readOnly.ts` tests pass under `node --test`; `npm run test:all` stays green; the app's Performance Review looks unchanged apart from the Share button.
+- `shareText.ts` and `readOnly.ts` tests pass under `node --test`; `npm run test:all` stays green; the app's Performance Review looks unchanged apart from the Share icon beside the cloud. There is no Share text button anywhere.
+- Screenshots of the icon pair, every popover state and the public page (desktop, phone): `screenshots/`.
