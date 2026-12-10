@@ -37,8 +37,16 @@ const browser = await webkit.launch();
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: "en-US" });
 await context.addInitScript(ENV_JS);
 // The rig has no sharing commands: a never-shared review (state S1).
+// Nor a storage engine: a connected OneDrive with every video safe, so the
+// cloud icon shows (idle) beside Share.
 await context.addInitScript(() => {
+  const pending = { toCloud: 0, toCloudBytes: 0, toMac: 0, toMacBytes: 0, freeBytes: 1e11, enoughRoom: true, shortBytes: 0 };
   Object.assign(window.__MOCK_HANDLERS__, {
+    storage_overview: () => ({
+      mode: "backup", connected: true, account: "coach@example.com", disconnecting: false,
+      online: true, signedIn: true, signInPending: false, revoked: false, cloudFull: false,
+      uploadBytesLeft: 0, pending, videos: [],
+    }),
     share_status: () => ({ state: "none", url: null, uploadPercent: null, offline: false, reason: null, linkBroken: false }),
     share_touch: () => null,
   });
