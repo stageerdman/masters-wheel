@@ -51,6 +51,14 @@ test("not connected and a broken link never offer Copy link", () => {
   assert.equal(shareView(status("notConnected"), UI).fix.href, "/settings?section=storage");
 });
 
+test("consent shows only where something can be or is published (Eraser F1)", () => {
+  assert.equal(shareView(status("notConnected"), UI).showConsent, false);
+  assert.equal(shareView(status("signedOut"), UI).showConsent, false);
+  assert.equal(shareView(status("none"), UI).showConsent, true);
+  assert.equal(shareView(status("failed", { reason: "x" }), UI).showConsent, true);
+  assert.equal(shareView(status("live"), UI).showConsent, true);
+});
+
 test("on the way to a link there's Cancel, never Stop sharing", () => {
   for (const s of [status("waitingForUpload", { uploadPercent: 42 }), status("linking"), status("publishing", { offline: true })]) {
     assert.equal(shareView(s, UI).secondary, "cancel");

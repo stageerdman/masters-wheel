@@ -61,3 +61,10 @@
   resize: none;
   padding: 0.75rem;
 }
+
+/* Read-only notes (shared page): no side inset, so they share the left edge
+   of the title, facts and video. */
+.notesReadOnly {
+  padding-left: 0;
+  padding-right: 0;
+}

@@ -86,10 +86,12 @@ export function shareView(status: ShareStatus, ui: ShareUi): ShareView {
     case "notConnected":
       return view({
         notice: { lead: "Sharing needs OneDrive.", rest: "The video streams from your OneDrive, so connect it first." },
+        // Nothing can be published from here; S1 shows consent before Copy link.
+        showConsent: false,
         fix: { label: "Connect OneDrive in Settings", href: STORAGE },
       });
     case "signedOut":
-      return view({ notice: { lead: "OneDrive signed out.", rest: "Sign in to share." }, fix: signIn });
+      return view({ notice: { lead: "OneDrive signed out.", rest: "Sign in to share." }, showConsent: false, fix: signIn });
     case "waitingForUpload":
       return view({
         notice: offlineNotice,

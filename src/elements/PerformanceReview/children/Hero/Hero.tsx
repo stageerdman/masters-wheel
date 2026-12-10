@@ -152,7 +152,7 @@ export function Hero({
       <div key={`text-${video.id}`} className={`${styles.pageTurn} ${position.textSlot}`} data-construction>
         {readOnly ? (
           notes.trim() && (
-            <div className={`${styles.notesText} ${position.notes}`} data-construction role="region" aria-label="Notes">
+            <div className={`${styles.notesText} ${position.notes} ${position.notesReadOnly}`} data-construction role="region" aria-label="Notes">
               {notes}
             </div>
           )

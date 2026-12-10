@@ -56,8 +56,8 @@ Input: `share_status` → `{ state: "none"|"notConnected"|"signedOut"|"waitingFo
 | S6 | `confirming` | **Stop sharing this review?** The link stops working for everyone who has it. Copies already downloaded stay where they are. | — | **Stop sharing** (focused) | **Cancel** (→ S5) |
 | S7 | `stopping` | — | — | **Stopping…** (not clickable) | — |
 | S7b | `stopping` + offline / signed out | **Waiting for the internet.** The link stays on until it's stopped. / **OneDrive signed out.** The link stays on until you sign in again. | — | **Stopping…** / fix **Sign in to OneDrive** | — |
-| S9 | `notConnected` | **Sharing needs OneDrive.** The video streams from your OneDrive, so connect it first. | ✔ | fix **Connect OneDrive in Settings** | — |
-| S10 | `signedOut` | **OneDrive signed out.** Sign in to share. | ✔ | fix **Sign in to OneDrive** | — |
+| S9 | `notConnected` | **Sharing needs OneDrive.** The video streams from your OneDrive, so connect it first. | — | fix **Connect OneDrive in Settings** | — |
+| S10 | `signedOut` | **OneDrive signed out.** Sign in to share. | — | fix **Sign in to OneDrive** | — |
 | S11 | S2/S3 + `offline` | **You're offline.** The link is made when you're back. | ✔ | **Sharing…** (not clickable) | **Cancel** |
 | S12 | `failed` | **Couldn't make the link.** {reason} | ✔ | **Try again** | — |
 | S13 | `live` + `linkBroken` | **The link can't play the video right now.** {reason, e.g. "The video isn't in OneDrive any more."} | ✔ | fix **Storage settings** (signed out: **Sign in to OneDrive**). **No Copy link** | **Stop sharing** |
@@ -80,7 +80,7 @@ All fix links go to `/settings?section=storage` (CloudStatus `.link` style).
 **Text module** `src/lib/sharing/shareText.ts` (relative imports only, `node --test`, like `src/lib/onedrive/panelText.ts`), the only place these words live in code:
 - `buttonLabel(status) → string`, `problemLabel(status) → string | null`, `iconLabel(status) → string` (= problem label, else button label)
 - `shareView(status, ui) → { notice: {lead, rest} | null; showConsent; stoppedLine; primary: {label, action, enabled} | null; fix: {label, href} | null; secondary: "stop" | "cancel" | null }`
-- Tests: one per row above; no row has both `primary` and `fix`; S13 and S9 never show Copy link; S2, S3, S11 never show "Stop sharing"; `justStopped` on S1 shows the stopped line.
+- Tests: one per row above; no row has both `primary` and `fix`; S13 and S9 never show Copy link; S2, S3, S11 never show "Stop sharing"; S9 and S10 show no consent (nothing can be published there; S1 shows it before Copy link); `justStopped` on S1 shows the stopped line.
 
 ## Part 2 · Public page `mw.erdman.xyz/page/[page-id]`
 
@@ -93,12 +93,12 @@ Route `src/app/share/page.tsx`: the app's own `Hero` and `Detail` with `readOnly
 - Facts line: MetaPanel's words (date · outcome · amount, each only when set) as a plain muted `<p>`; description under it only if present.
 - **Download · 1.2 GB** in the title row's right slot (Hero `titleAction`): the page's one action, so it is the one filled thing on it — accent fill, `--color-on-chip` text, no border, radius 8px, 32 px tall, weight 500, hover brightens; size via `formatBytes`. A plain `<a href="/page/<id>/download" download>`. The Worker names the file after the review title + extension. No progress UI.
 - Video: `MediaPlayer` (`src/elements/MediaPlayer/MediaPlayer.tsx`), `src="/page/<id>/video"`, `preload="metadata"`, native controls, **`controlsList="nodownload"`** via a new optional prop (only the public page passes it). This keeps one Download.
-- Notes: right under the video, a non-focusable `<div>` labelled "Notes", `white-space: pre-wrap`, body size, padding 0.75rem, no border. **Empty → not rendered.**
+- Notes: right under the video, a non-focusable `<div>` labelled "Notes", `white-space: pre-wrap`, body size, padding 0.75rem top and bottom and none at the sides (it shares the left edge of the title, facts and video), no border. **Empty → not rendered.**
 - Detail: only `visibleKinds(record)`. Bookmark `title`/`aria-label` = `CONTENT_KIND_META[kind].name` (never `.label`, which is "QA"/"SC"…). Split stored under `localStorage` key `share-detail-split`. No visible kinds → no Detail, and media capped at `max-width: 960px`.
 
 ### Phone (< 720 px)
-- One column, page scrolls, padding `1rem`, video edge to edge.
-- **Download** moves under the video: same filled button, full width (1rem side margins), 44 px tall. Built as the same link rendered twice (`.downloadDesktop` in the title row, `.downloadPhone` after the Hero); CSS shows exactly one. The video container is untouched.
+- One column, page scrolls; the Hero keeps its `1.5rem 2rem` padding, so title, video and notes share one 2rem side edge.
+- **Download** moves under the video: same filled button, full width with 2rem side margins (the video's edge), 44 px tall. Built as the same link rendered twice (`.downloadDesktop` in the title row, `.downloadPhone` after the Hero); CSS shows exactly one. The video container is untouched.
 - Detail becomes a row of named tabs (`.name`, 44 px), one pane, no split. First visible kind selected. Tapping a transcript line seeks and scrolls the video into view.
 
 ### `readOnly` removes (gone, never disabled)
