@@ -17,6 +17,7 @@
     "prototype:videos": "node presentation/prototype/make-videos.mjs",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml --lib",
     "site": "node presentation/site/server.mjs",
+    "site:standalone": "node presentation/site/bundle.mjs",
     "share:build": "next build && node web/share/scripts/copy-page.mjs",
     "share:deploy": "npm run share:build && wrangler deploy --config web/share/wrangler.toml",
     "test:all": "npm test && npm run test:rust"

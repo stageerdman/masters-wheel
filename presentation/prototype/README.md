@@ -2,8 +2,8 @@
 
 **File:** `presentation/prototype/masters-wheel-prototype.html` (one file, ~5 MB),
 right here next to its source. The build also writes an identical copy to
-`presentation/site/try/` so the presentation page's **Try it yourself** button
-always loads it. Both are committed; a test fails if they drift apart.
+`presentation/site/try/` (the presentation page's button used to open it;
+since 2026-12-10 it says **Experience it** and opens the portfolio page). Both are committed; a test fails if they drift apart.
 Double-click it, or send it to someone. No server, no internet, no install.
 It also opens on a phone. The app has no phone layout, so a phone shows the
 desktop layout scaled to fit (viewport width 1280).

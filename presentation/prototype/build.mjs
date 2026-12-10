@@ -1,6 +1,5 @@
 // Builds presentation/prototype/masters-wheel-prototype.html, plus an
-// identical copy at presentation/site/try/ (so the site's "Try it yourself"
-// link always loads): the real app's React elements, CSS modules and tokens
+// identical copy at presentation/site/try/ (served alongside the site): the real app's React elements, CSS modules and tokens
 // bundled with esbuild into one self-contained file that opens straight
 // from disk. Both copies are committed.
 //

@@ -1,7 +1,7 @@
-// The page's "Try it yourself" button must open the clickable prototype:
-// the link is on the page, its target sits inside the site folder (so any
-// static server, or opening index.html as a file, finds it), and clicking it
-// through the real site server opens the working app with no errors.
+// The page's closing button reads "Experience it" and opens the Master's
+// Wheel portfolio page in a new tab: the link is in the source page, and
+// clicking it through the real site server opens that URL with no errors.
+// (The portfolio page itself is stubbed, so the test runs offline.)
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -12,22 +12,15 @@ import { chromium } from "playwright";
 
 const site = path.dirname(fileURLToPath(import.meta.url));
 const html = fs.readFileSync(path.join(site, "index.html"), "utf8");
-const HREF = "try/masters-wheel-prototype.html";
+const CTA_HREF = "https://hr.erdman.xyz/portfolio/p/master-s-wheel/";
 
-test("the page has one 'Try it yourself' link to the prototype, opening in a new tab", () => {
-  const links = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].filter((m) => /Try it yourself/.test(m[2]));
+test("the page has one 'Experience it' link to the portfolio page, opening in a new tab", () => {
+  const links = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].filter((m) => /Experience it/.test(m[2]));
   assert.equal(links.length, 1);
-  assert.match(links[0][1], new RegExp(`href="${HREF}"`));
+  assert.match(links[0][1], new RegExp(`href="${CTA_HREF}"`));
   assert.match(links[0][1], /target="_blank"/);
   assert.match(links[0][1], /rel="noopener"/);
-});
-
-test("the prototype file lives inside the site and is the full bundle", () => {
-  const file = path.join(site, HREF);
-  assert.ok(fs.existsSync(file), `missing ${file}`);
-  const size = fs.statSync(file).size;
-  assert.ok(size > 1_000_000, `only ${size} bytes: not the bundled prototype`);
-  assert.match(fs.readFileSync(file, "utf8"), /window\.PROTOTYPE_DATA/);
+  assert.doesNotMatch(html, /Try it yourself/);
 });
 
 let server, base, browser;
@@ -48,8 +41,9 @@ after(async () => {
 });
 
 for (const [name, viewport] of [["laptop", { width: 1440, height: 900 }], ["phone", { width: 390, height: 844 }]]) {
-  test(`on a ${name}, clicking 'Try it yourself' opens the working prototype`, async () => {
+  test(`on a ${name}, clicking 'Experience it' opens the portfolio page`, async () => {
     const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
+    await context.route("https://hr.erdman.xyz/**", (r) => r.fulfill({ contentType: "text/html", body: "<title>portfolio</title>" }));
     const problems = [];
     context.on("page", (p) => {
       p.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
@@ -59,13 +53,12 @@ for (const [name, viewport] of [["laptop", { width: 1440, height: 900 }], ["phon
     try {
       const page = await context.newPage();
       await page.goto(base, { waitUntil: "domcontentloaded" });
-      const cta = page.getByRole("link", { name: /Try it yourself/ });
+      const cta = page.getByRole("link", { name: /Experience it/ });
       await cta.scrollIntoViewIfNeeded();
       assert.ok(await cta.isVisible(), "button is visible");
       const [tab] = await Promise.all([context.waitForEvent("page"), cta.click()]);
       await tab.waitForLoadState("domcontentloaded");
-      assert.equal(new URL(tab.url()).pathname, `/${HREF}`);
-      await tab.getByText("Performance Review", { exact: true }).first().waitFor({ timeout: 15000 });
+      assert.equal(tab.url(), CTA_HREF);
       assert.deepEqual(problems.filter((p) => !/favicon/.test(p)), []);
     } finally {
       await context.close();
