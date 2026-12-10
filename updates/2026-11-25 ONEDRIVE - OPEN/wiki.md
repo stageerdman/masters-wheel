@@ -64,6 +64,14 @@ Durable decisions and lessons. The roadmap and live status live in
   to /Applications and opens that copy (scripts/app-bundle.mjs). Also: the
   video-list status line is hidden by design until OneDrive is connected
   (SPEC 6.2), so a never-connected user only sees Settings › Storage.
+- **It came back (Dec 2026): "no Share icon by the cloud".** Share v2 was
+  on main, but Start in another worktree whose branch was cut before it
+  installed its older build over /Applications (app.log's `build: commit`
+  line named the side-branch commit). Fix: `scripts/build-freshness.mjs`
+  checks whether HEAD is missing commits from `main`/`origin/main`; if so,
+  `app-bundle.mjs install` refuses and `launch` opens the checkout's own
+  bundle without touching /Applications. To find what's installed, read
+  the newest `build: commit` line in the app data's `logs/app.log`.
 - **Keychain prompts on rebuilds.** The app is unsigned, so every rebuild
   is a "new" app to the Keychain, and macOS asks once to allow access to
   the stored item. That's expected in development, not a bug.
