@@ -9,9 +9,23 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
 }
 
+/* The app's player is a 220px strip beside its editors; here the video is
+   the page, so it fills the column at a screen-like ratio (contain keeps
+   the real aspect) — a 220px strip read as "no picture" to viewers. */
+.hero video {
+  height: auto;
+  aspect-ratio: 16 / 10;
+  max-height: 70vh;
+}
+
+/* Detail's own width (360px) must be this wrapper's basis too: without it
+   Safari sizes the wrapper from the transcript's unwrapped max-content and
+   squeezes the video column to nothing — sound and transcript, no picture. */
 .detail {
+  flex: 0 0 360px;
   display: flex;
   min-height: 0;
 }
@@ -55,6 +69,7 @@
   }
 
   .detail {
+    flex: none;
     min-height: 70vh;
   }
 }
