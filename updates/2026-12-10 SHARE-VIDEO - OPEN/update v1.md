@@ -351,3 +351,17 @@ Rust (`npm run test:rust`). `npm run test:all` stays the gate.
      held during a step. So `share_status` keeps answering, and the panel
      shows "Sharing…" (button disabled, `aria-busy`) with Cancel
      (`shareText.ts`, `linking`).
+- 2026-12-10 (round 2): **Root cause of the block.** The app has no
+  signing identity (`tauri.conf.json` sets none), so every build is
+  ad-hoc signed with a new code hash. The OneDrive refresh token lives
+  only in the Keychain (`onedrive/token_store.rs`), and its ACL trusts the
+  build that saved it. `app.log`: builds f93da53 and 3753258 read it (a
+  person clicked "Always Allow" for 3753258, 5 s gap); build 10e1d60
+  waited 1 h on the prompt, then `Unable to obtain authorization` →
+  signed in: false. The installed app is signed out now. No other copy of
+  the token exists, so no script can reach Graph without a person.
+  Unblock, either: (a) a person opens the app once and clicks "Always
+  Allow" (or signs in again) — then an e2e can drive the running app; or
+  (b) a stable self-signed code-signing certificate set as
+  `bundle.macOS.signingIdentity`, so later rebuilds keep Keychain access.
+  Both need tools or a person the agent doesn't have.
