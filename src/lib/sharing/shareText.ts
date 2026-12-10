@@ -38,7 +38,6 @@ export type ShareView = {
 export const CONSENT =
   "Anyone with the link can watch and download the video, and read your notes, the call details and the review. Later changes show up too.";
 export const STOPPED_LINE = "Link stopped. Anyone who opens it now sees that it's no longer shared.";
-export const TOOLTIP = "Make a link anyone can open";
 const STORAGE = "/settings?section=storage";
 
 export function buttonLabel(status: ShareStatus): string {
@@ -61,6 +60,12 @@ export function problemLabel(status: ShareStatus): string | null {
   if (status.state === "live" && status.linkBroken) return "Shared. The link has a problem";
   if (status.state === "failed") return "Share. Couldn't make the link";
   return null;
+}
+
+// The icon's tooltip and spoken name: the problem if there is one, else the
+// state word. One string, so what you hover is what a screen reader says.
+export function iconLabel(status: ShareStatus): string {
+  return problemLabel(status) ?? buttonLabel(status);
 }
 
 const view = (parts: Partial<ShareView>): ShareView => ({

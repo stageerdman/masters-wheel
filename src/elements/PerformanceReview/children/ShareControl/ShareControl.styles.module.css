@@ -1,68 +1,78 @@
-/* The button copies CloudStatus .retry's look (elements don't import each other). */
+/* The icon copies CloudStatus .button's look (elements don't import each other). */
 .button {
-  background: transparent;
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  font-family: inherit;
-  font-size: var(--text-size-label);
-  text-align: center;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  color: var(--color-text-muted);
   cursor: pointer;
+  transition: color 150ms ease-out;
 }
 
 .button:hover {
-  border-color: var(--color-text-muted);
+  color: var(--color-text);
+}
+
+/* A live link: the glyph alone turns accent. No badge, no words. */
+.live,
+.live:hover {
+  color: var(--color-accent);
 }
 
 .button:focus-visible,
 .primary:focus-visible,
-.quiet:focus-visible {
+.quiet:focus-visible,
+.link:focus-visible {
   box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.glyph {
+  display: block;
 }
 
 .dot {
   border-radius: 50%;
   background: var(--color-accent);
+  box-shadow: 0 0 0 1.5px var(--color-surface);
 }
 
+/* Panel text matches CloudStatus .panel/.text/.muted. */
 .panel {
-  background: var(--color-surface);
+  font-size: var(--text-size-label);
   color: var(--color-text);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
 }
 
-.line {
-  font-size: var(--text-size-label);
+.text {
+  margin: 0;
+  color: var(--color-text);
 }
 
 .muted {
+  margin: 0;
   color: var(--color-text-muted);
 }
 
 .primary {
   background: var(--color-accent);
-  color: var(--color-surface);
+  color: var(--color-on-chip);
   border: none;
-  border-radius: 6px;
-  font-family: inherit;
-  font-size: var(--text-size-label);
+  border-radius: 0.5rem;
+  font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
 .primary:disabled {
-  background: var(--color-border);
+  background: color-mix(in srgb, var(--color-text-muted) 14%, transparent);
   color: var(--color-text-muted);
   cursor: default;
 }
 
 .quiet {
-  background: transparent;
-  color: var(--color-text-muted);
+  background: none;
   border: none;
-  font-family: inherit;
-  font-size: var(--text-size-label);
+  border-radius: 0.375rem;
+  color: var(--color-text-muted);
+  font: inherit;
   cursor: pointer;
 }
 
@@ -71,8 +81,13 @@
 }
 
 .link {
+  border-radius: 0.25rem;
   color: var(--color-accent);
-  font-size: var(--text-size-label);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
 }
 
 .srOnly {
@@ -86,6 +101,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .settle {
     animation: share-settle-in 600ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
   }
 }
 

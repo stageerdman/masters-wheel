@@ -26,7 +26,7 @@ export function SharedReview() {
   if (state.kind === "unreachable") {
     return (
       <Centred text="Can't reach the page.">
-        <button type="button" className={styles.action} data-construction onClick={retry}>
+        <button type="button" className={`${styles.action} ${position.retry}`} data-construction onClick={retry}>
           Try again
         </button>
       </Centred>
@@ -55,11 +55,14 @@ function Ready({ pageId, snapshot }: { pageId: string; snapshot: ShareSnapshot }
     void video.play();
   }
 
-  const download = hasVideo ? (
-    <a className={`${styles.action} ${position.download}`} href={`${base}/download`} download data-construction>
-      Download · {formatBytes(snapshot.video?.size ?? 0)}
-    </a>
-  ) : null;
+  // One Download, placed twice: in the title row on desktop, under the video
+  // on a phone (SPEC Part 2). CSS shows exactly one of them.
+  const downloadLink = (placement: string) =>
+    hasVideo ? (
+      <a className={`${styles.action} ${placement}`} href={`${base}/download`} download data-construction>
+        Download · {formatBytes(snapshot.video?.size ?? 0)}
+      </a>
+    ) : null;
 
   return (
     <main className={`${styles.root} ${position.root} ${kinds.length === 0 ? position.solo : ""}`} data-construction>
@@ -77,10 +80,11 @@ function Ready({ pageId, snapshot }: { pageId: string; snapshot: ShareSnapshot }
           onClosedDateChange={noop}
           onTitleChange={noop}
           onRequestVideoUpload={noop}
-          titleAction={download}
+          titleAction={downloadLink(position.downloadDesktop)}
           readOnly
           mediaProps={{ preload: "metadata", controlsList: "nodownload", onError: () => setVideoFailed(true) }}
         />
+        {downloadLink(position.downloadPhone)}
         {snapshot.video !== null && videoFailed && (
           <p className={`${styles.notice} ${position.notice}`} role="status" data-construction>
             The video isn&apos;t available right now.

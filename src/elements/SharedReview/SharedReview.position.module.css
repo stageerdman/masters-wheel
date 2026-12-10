@@ -36,14 +36,20 @@
   margin: 0 auto;
 }
 
-.download {
+.downloadDesktop,
+.downloadPhone,
+.retry {
   flex: 0 0 auto;
-  min-width: 6.5rem;
-  height: 28px;
-  padding: 0 0.75rem;
+  height: 32px;
+  padding: 0 0.875rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Desktop shows the title-row Download; the phone one waits under the video. */
+.downloadPhone {
+  display: none;
 }
 
 .notice {
@@ -61,7 +67,14 @@
   text-align: center;
 }
 
-/* Phone: one column, the page scrolls. */
+.retry {
+  margin-top: 1rem;
+  height: 44px;
+  padding: 0 1.25rem;
+}
+
+/* Phone: one column, the page scrolls; Download moves under the video,
+   full width and 44px tall so a thumb finds it. */
 @media (max-width: 719px) {
   .root {
     flex-direction: column;
@@ -71,5 +84,19 @@
   .detail {
     flex: none;
     min-height: 70vh;
+  }
+
+  .downloadDesktop {
+    display: none;
+  }
+
+  .downloadPhone {
+    display: flex;
+    height: 44px;
+    margin: 0 1rem 1rem;
+  }
+
+  .notice {
+    padding: 0 1rem 1rem;
   }
 }

@@ -20,7 +20,8 @@ type HeroProps = {
   onClosedDateChange: (value: string | null) => void;
   onTitleChange: (value: string) => void;
   onRequestVideoUpload: () => void;
-  // The title row's right slot: Share in the app, Download on a shared page.
+  // The title row's right slot: Download on a shared page. (Share lives in
+  // the app header, beside the cloud.)
   titleAction?: ReactNode;
   // A shared page: no rename, no editing, notes as plain text (SPEC Part 2).
   readOnly?: boolean;
