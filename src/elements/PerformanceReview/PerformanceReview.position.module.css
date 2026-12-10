@@ -6,6 +6,13 @@
   min-height: 0;
 }
 
+/* The header's right edge: cloud, then Share, 4 px apart. */
+.headerIcons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .emptyState {
   flex: 1;
   display: flex;

@@ -128,12 +128,19 @@ export function PerformanceReview() {
     return () => setBrand(null);
   }, [setBrand]);
 
-  // The cloud status icon lives at the header's right edge on this page only.
+  // The cloud and Share icons live at the header's right edge on this page
+  // only. Share needs a video to share.
+  const shareId = selected?.heroFileName ? selected.id : null;
   useEffect(() => {
     const titleOf = (recordId: string) => videos.find((video) => video.id === recordId)?.title;
-    setAccessory(<CloudStatus titleOf={titleOf} />);
+    setAccessory(
+      <div className={position.headerIcons} data-construction>
+        <CloudStatus titleOf={titleOf} />
+        {shareId && <ShareControl key={shareId} spaceId={getActiveSpace().id} recordId={shareId} />}
+      </div>,
+    );
     return () => setAccessory(null);
-  }, [setAccessory, videos]);
+  }, [setAccessory, videos, shareId]);
 
   return (
     <div className={`${styles.root} ${position.root}`} data-construction>
@@ -160,11 +167,6 @@ export function PerformanceReview() {
             onClosedDateChange={(value) => updateMetaField("closedDate", value)}
             onTitleChange={(value) => updateMetaField("title", value)}
             onRequestVideoUpload={openVideoUpload}
-            titleAction={
-              selected.heroFileName ? (
-                <ShareControl key={selected.id} spaceId={getActiveSpace().id} recordId={selected.id} />
-              ) : null
-            }
           />
           <Detail
             video={selected}

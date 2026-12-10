@@ -4,6 +4,12 @@
   border-radius: 50%;
   color: var(--color-text-muted);
   cursor: pointer;
+  transition: color 150ms ease-out;
+}
+
+/* Same hover as the Share icon beside it. */
+.button:hover {
+  color: var(--color-text);
 }
 
 .button:focus-visible {

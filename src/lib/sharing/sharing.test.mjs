@@ -2,7 +2,7 @@
 // record parse shared with the app, and what a viewer sees.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buttonLabel, problemLabel, shareView } from "./shareText.ts";
+import { buttonLabel, iconLabel, problemLabel, shareView } from "./shareText.ts";
 import { hasChanged, snapshotToRecord } from "./snapshot.ts";
 import { visibleKinds } from "./readOnly.ts";
 import { parseMeta, parseScorecard } from "../records/parse.ts";
@@ -19,6 +19,17 @@ test("button labels follow the state", () => {
   assert.equal(problemLabel(status("failed")), "Share. Couldn't make the link");
   assert.equal(problemLabel(status("live", { linkBroken: true })), "Shared. The link has a problem");
   assert.equal(problemLabel(status("live")), null);
+});
+
+test("the icon's tooltip and aria-label: problem first, else the state word", () => {
+  assert.equal(iconLabel(status("none")), "Share");
+  assert.equal(iconLabel(status("notConnected")), "Share");
+  assert.equal(iconLabel(status("waitingForUpload", { uploadPercent: 10 })), "Sharing…");
+  assert.equal(iconLabel(status("publishing")), "Sharing…");
+  assert.equal(iconLabel(status("live")), "Shared");
+  assert.equal(iconLabel(status("live", { linkBroken: true })), "Shared. The link has a problem");
+  assert.equal(iconLabel(status("stopping")), "Stopping…");
+  assert.equal(iconLabel(status("failed")), "Share. Couldn't make the link");
 });
 
 test("no state shows both a primary button and a fix link", () => {
