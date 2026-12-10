@@ -33,15 +33,8 @@ impl Ledger {
         }
     }
 
-    // Write-then-rename, so a crash never leaves half a ledger.
     pub fn save(&self, path: &Path) -> Result<(), String> {
-        let text = serde_json::to_string_pretty(self).map_err(|e| format!("serializing the ledger: {e}"))?;
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| format!("creating {}: {e}", dir.display()))?;
-        }
-        let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, text).map_err(|e| format!("writing {}: {e}", tmp.display()))?;
-        std::fs::rename(&tmp, path).map_err(|e| format!("saving {}: {e}", path.display()))
+        crate::util::save_json_atomic(self, path)
     }
 
     // Brings the ledger in line with what's on disk right now.

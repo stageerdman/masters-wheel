@@ -29,6 +29,8 @@ type TranscriptProps = {
   onRenameSpeaker: (from: string, to: string) => void;
   canUndo: boolean;
   onUndo: () => void;
+  // Shared page: lines still seek; no toolbar, no rename/copy menu.
+  readOnly?: boolean;
 };
 
 // Renders a parsed transcript.md: color-coded per speaker, click a line to
@@ -55,6 +57,7 @@ export function Transcript({
   onRenameSpeaker,
   canUndo,
   onUndo,
+  readOnly = false,
 }: TranscriptProps) {
   const [lineMenu, setLineMenu] = useState<LineMenuState | null>(null);
   const [renameMenu, setRenameMenu] = useState<SpeakerMenuState | null>(null);
@@ -130,6 +133,14 @@ export function Transcript({
       kind: "warning",
     });
     if (confirmed) onRequestGenerate();
+  }
+
+  if (readOnly) {
+    return (
+      <div className={`${styles.root} ${position.root}`} data-construction>
+        <SpeakerTranscript entries={parsed.entries} onSeek={onSeek} onLineContextMenu={() => {}} />
+      </div>
+    );
   }
 
   return (

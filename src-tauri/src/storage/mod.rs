@@ -36,6 +36,7 @@ mod engine_tests;
 #[cfg(test)]
 mod fake_cloud;
 #[cfg(test)]
-mod testdir;
+pub mod testdir;
 
-pub use service::StorageService;
+pub use model::video_key;
+pub use service::{StorageService, VideoFacts};

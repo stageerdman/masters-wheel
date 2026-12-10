@@ -22,13 +22,15 @@ type VictoryWallProps = {
   data: VictoryWallData | null;
   heroSrc: string | null;
   controls: VictoryWallControls;
+  // Shared page: the wins play, but nothing runs again.
+  readOnly?: boolean;
 };
 
 // The salesperson's wins for one session, as a one-column feed of clip
 // cards. Renders by victoryWallStatus (SPEC §5 "States"). Mount it with
 // key = session id, so the reveal latch and playingId never leak across
 // sessions.
-export function VictoryWall({ data, heroSrc, controls }: VictoryWallProps) {
+export function VictoryWall({ data, heroSrc, controls, readOnly = false }: VictoryWallProps) {
   const { isGenerating, error, reveal, onGenerate, onRevealed } = controls;
   const [playingId, setPlayingId] = useState<string | null>(null);
   // Latch the reveal on the result it belongs to, so the animation keeps
@@ -54,6 +56,10 @@ export function VictoryWall({ data, heroSrc, controls }: VictoryWallProps) {
         headerAction={headerAction}
       />
     );
+
+  if (readOnly && data !== null) {
+    return hasWins ? feed(null, null) : <NoWins onAgain={null} notice={null} />;
+  }
 
   const status = victoryWallStatus(data, isGenerating, error);
   switch (status) {
@@ -156,7 +162,7 @@ function Running() {
   );
 }
 
-function NoWins({ onAgain, notice }: { onAgain: () => void; notice: ReactNode }) {
+function NoWins({ onAgain, notice }: { onAgain: (() => void) | null; notice: ReactNode }) {
   return (
     <Centred>
       <p className={`${styles.noWinsTitle} ${position.noWinsTitle}`} data-construction>
@@ -166,7 +172,7 @@ function NoWins({ onAgain, notice }: { onAgain: () => void; notice: ReactNode })
         Nothing stood out enough to count.
       </p>
       {notice}
-      <AgainButton onClick={onAgain} />
+      {onAgain && <AgainButton onClick={onAgain} />}
     </Centred>
   );
 }

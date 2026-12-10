@@ -1,0 +1,22 @@
+# mw.erdman.xyz — public read-only shared Performance Review pages.
+# Deploy with `npm run share:deploy` (builds the share page first).
+name = "masters-wheel-share"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+routes = [{ pattern = "mw.erdman.xyz", custom_domain = true }]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[[kv_namespaces]]
+binding = "PAGES"
+# "masters-wheel-share-pages"
+id = "9208efb690df4ac98b03e7971476b30f"
+
+# Secret, set once with the Cloudflare API (not in this file):
+#   PUBLISH_KEY  the only write credential; the app reads the same value
+#                from <app data>/sharing/publish-key (or MW_SHARE_PUBLISH_KEY).

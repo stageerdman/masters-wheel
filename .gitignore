@@ -23,6 +23,12 @@
 # production
 /build
 
+# share Worker: built page assets and wrangler state
+/web/share/public/
+/web/share/.wrangler/
+# a spike's live OneDrive link
+/updates/*/spike/link.json
+
 # misc
 .DS_Store
 *.pem

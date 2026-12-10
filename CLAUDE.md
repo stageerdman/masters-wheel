@@ -11,8 +11,13 @@ reviewing recorded sales/coaching calls — real video upload, real
 transcription, a real local-LLM-backed AI Assistant and Agents with MCP tool
 access, a Scorecard, and multi-Space workspace isolation. No longer
 "UI shell only" — real backend logic now lives in `src-tauri/`, all
-local-first (no server, no Vercel deploy; the Next.js build is a static
-export bundled straight into the `.app`). No Tailwind, no shadcn — this
+local-first (no app server, no Vercel deploy; the Next.js build is a static
+export bundled straight into the `.app`). The one exception is sharing: a
+Cloudflare Worker (`web/share/`, `npm run share:deploy`) serves read-only
+shared pages at `mw.erdman.xyz/page/<id>`, holding only published
+snapshots in KV and 302-ing video to OneDrive. The app's publish key is in
+`<app data>/sharing/publish-key` (`MW_SHARE_PUBLISH_KEY` in `.env`
+overrides it); never print or commit it. No Tailwind, no shadcn — this
 project uses its own element convention instead of a component library (see
 "Project-specific notes" below).
 

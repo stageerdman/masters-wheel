@@ -16,35 +16,36 @@ import {
 } from "@tauri-apps/plugin-fs";
 import { documentDir, join } from "@tauri-apps/api/path";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import type { Scorecard, ScorecardItem } from "@/lib/scorecard";
-import type { QuestionAnalysis, QuestionAnswerPair } from "@/lib/questionAnalysis";
-import { CLIENT_CARD_FIELDS, type ClientCard } from "@/lib/clientCard";
+import type { Scorecard } from "@/lib/scorecard";
+import type { QuestionAnalysis } from "@/lib/questionAnalysis";
+import type { ClientCard } from "@/lib/clientCard";
 import { parseVictoryWall, type VictoryWall } from "@/lib/victoryWall";
 import { BASE_DIR, spaceRecordsDir, STORAGE_DIR_NAME } from "@/lib/spaces/paths";
 import { getActiveSpace, getActiveSpaceFolder } from "@/lib/spaces/activeSpaceStore";
 import { getStorageOverview, videoRemoved } from "@/lib/onedrive/storage";
+import { touchShares } from "@/lib/sharing";
 import { readExternalTextFile } from "@/lib/readExternalTextFile";
+import {
+  emptyMeta,
+  parseClientCard,
+  parseMeta,
+  parseQuestionAnalysis,
+  parseScorecard,
+  type RecordMetaFields,
+} from "./parse";
+
+export type { RecordMetaFields } from "./parse";
 
 function recordsRoot() {
   return spaceRecordsDir(getActiveSpaceFolder());
 }
 
-// Structured fields persisted in meta.json. `state` is stored as whatever
-// string was last written (or null) — this module doesn't know about the
-// CallState union, that validation belongs to the UI layer that owns it.
-export type RecordMetaFields = {
-  title: string;
-  date: string;
-  closedDate: string | null;
-  state: string | null;
-  offeredAmount: number | null;
-  offeredCurrency: string | null;
-  description: string;
-  // Whether the user has personally reviewed/analyzed this call.
-  reviewed: boolean;
-  // How many times this record has been opened in Performance Review.
-  openCount: number;
-};
+// Every write to a record file goes through here, so a shared page always
+// hears about it (src-tauri/src/sharing re-checks and republishes).
+async function writeRecordFile(path: string, text: string, options: { baseDir: typeof BASE_DIR }): Promise<void> {
+  await writeTextFile(path, text, options);
+  touchShares();
+}
 
 export type RecordSummary = RecordMetaFields & {
   id: string;
@@ -87,123 +88,6 @@ const CLIENT_CARD_FILE_NAME = "client_card.json";
 
 function clientCardPath(id: string) {
   return `${recordDir(id)}/${CLIENT_CARD_FILE_NAME}`;
-}
-
-// Same "missing or corrupt is just absent, not a crash" tolerance as
-// parseMeta above.
-function parseScorecard(text: string): Scorecard | null {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return null;
-  }
-  if (!raw || typeof raw !== "object") return null;
-  const candidate = raw as Partial<Scorecard>;
-  if (typeof candidate.generatedAt !== "string" || !Array.isArray(candidate.items)) return null;
-
-  const items: ScorecardItem[] = [];
-  for (const entry of candidate.items) {
-    if (!entry || typeof entry !== "object") continue;
-    const item = entry as Partial<ScorecardItem>;
-    if (
-      typeof item.criterion !== "string" ||
-      item.criterion === "" ||
-      typeof item.rating !== "number" ||
-      item.rating < 0 ||
-      item.rating > 4 ||
-      typeof item.reasoning !== "string"
-    ) {
-      continue;
-    }
-    // Tolerant upgrade from the pre-multi-timestamp shape: a persisted
-    // `timestampSeconds: number | null` becomes a one- (or zero-) entry
-    // `timestamps` array; already-upgraded files just keep their array.
-    const legacyTimestamp = (item as { timestampSeconds?: unknown }).timestampSeconds;
-    const timestamps = Array.isArray(item.timestamps)
-      ? item.timestamps.filter((value): value is number => typeof value === "number")
-      : typeof legacyTimestamp === "number"
-        ? [legacyTimestamp]
-        : [];
-    items.push({
-      criterion: item.criterion,
-      rating: item.rating as ScorecardItem["rating"],
-      reasoning: item.reasoning,
-      timestamps,
-    });
-  }
-  if (items.length === 0) return null;
-
-  return {
-    generatedAt: candidate.generatedAt,
-    items,
-    summary: typeof candidate.summary === "string" ? candidate.summary : "",
-  };
-}
-
-// Same tolerant "missing/corrupt is just absent" parsing as parseScorecard.
-function parseQuestionAnalysis(text: string): QuestionAnalysis | null {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return null;
-  }
-  if (!raw || typeof raw !== "object") return null;
-  const candidate = raw as Partial<QuestionAnalysis>;
-  if (typeof candidate.generatedAt !== "string" || !Array.isArray(candidate.pairs)) return null;
-
-  const pairs: QuestionAnswerPair[] = [];
-  for (const entry of candidate.pairs) {
-    if (!entry || typeof entry !== "object") continue;
-    const pair = entry as Partial<QuestionAnswerPair>;
-    if (typeof pair.question !== "string" || pair.question === "" || typeof pair.answer !== "string") continue;
-    pairs.push({
-      question: pair.question,
-      answer: pair.answer,
-      timestampSeconds: typeof pair.timestampSeconds === "number" ? pair.timestampSeconds : null,
-    });
-  }
-  if (pairs.length === 0) return null;
-
-  return { generatedAt: candidate.generatedAt, pairs };
-}
-
-function emptyMeta(title: string): RecordMetaFields {
-  return {
-    title,
-    date: "",
-    closedDate: null,
-    state: null,
-    offeredAmount: null,
-    offeredCurrency: null,
-    description: "",
-    reviewed: false,
-    openCount: 0,
-  };
-}
-
-function parseMeta(text: string): RecordMetaFields | null {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return null;
-  }
-  if (!raw || typeof raw !== "object") return null;
-  const candidate = raw as Partial<RecordMetaFields>;
-  if (typeof candidate.title !== "string" || typeof candidate.date !== "string") return null;
-  return {
-    title: candidate.title,
-    date: candidate.date,
-    closedDate: typeof candidate.closedDate === "string" ? candidate.closedDate : null,
-    state: typeof candidate.state === "string" ? candidate.state : null,
-    offeredAmount: typeof candidate.offeredAmount === "number" ? candidate.offeredAmount : null,
-    offeredCurrency: typeof candidate.offeredCurrency === "string" ? candidate.offeredCurrency : null,
-    description: typeof candidate.description === "string" ? candidate.description : "",
-    reviewed: typeof candidate.reviewed === "boolean" ? candidate.reviewed : false,
-    openCount: typeof candidate.openCount === "number" ? candidate.openCount : 0,
-  };
 }
 
 // A video kept only in OneDrive still has a hero name: the media server
@@ -275,7 +159,7 @@ export async function writeNotes(id: string, text: string): Promise<void> {
     const alreadyExists = await exists(notesPath(id), { baseDir: BASE_DIR }).catch(() => false);
     if (!alreadyExists) return;
   }
-  await writeTextFile(notesPath(id), text, { baseDir: BASE_DIR });
+  await writeRecordFile(notesPath(id), text, { baseDir: BASE_DIR });
 }
 
 // Merges partial fields into meta.json and persists it.
@@ -288,7 +172,7 @@ export async function writeMeta(id: string, partial: Partial<RecordMetaFields>):
     current = emptyMeta(id);
   }
   const next: RecordMetaFields = { ...current, ...partial };
-  await writeTextFile(metaPath(id), JSON.stringify(next, null, 2), { baseDir: BASE_DIR });
+  await writeRecordFile(metaPath(id), JSON.stringify(next, null, 2), { baseDir: BASE_DIR });
 }
 
 // Reads a record's transcript.md. Returns null if none has been imported
@@ -304,7 +188,7 @@ export async function readTranscript(id: string): Promise<string | null> {
 // Overwrites transcript.md with already-serialized text (canonical form
 // after import, or after a speaker rename).
 export async function writeTranscript(id: string, text: string): Promise<void> {
-  await writeTextFile(transcriptPath(id), text, { baseDir: BASE_DIR });
+  await writeRecordFile(transcriptPath(id), text, { baseDir: BASE_DIR });
 }
 
 // Reads a record's scorecard.json. Returns null if none has been
@@ -321,7 +205,7 @@ export async function readScorecard(id: string): Promise<Scorecard | null> {
 
 // Overwrites scorecard.json with a freshly generated scorecard.
 export async function writeScorecard(id: string, scorecard: Scorecard): Promise<void> {
-  await writeTextFile(scorecardPath(id), JSON.stringify(scorecard, null, 2), { baseDir: BASE_DIR });
+  await writeRecordFile(scorecardPath(id), JSON.stringify(scorecard, null, 2), { baseDir: BASE_DIR });
 }
 
 // Reads a record's question_analysis.json. Returns null if none has been
@@ -338,7 +222,7 @@ export async function readQuestionAnalysis(id: string): Promise<QuestionAnalysis
 
 // Overwrites question_analysis.json with a freshly generated analysis.
 export async function writeQuestionAnalysis(id: string, analysis: QuestionAnalysis): Promise<void> {
-  await writeTextFile(questionAnalysisPath(id), JSON.stringify(analysis, null, 2), { baseDir: BASE_DIR });
+  await writeRecordFile(questionAnalysisPath(id), JSON.stringify(analysis, null, 2), { baseDir: BASE_DIR });
 }
 
 const VICTORY_WALL_FILE_NAME = "victory_wall.json";
@@ -360,26 +244,7 @@ export async function readVictoryWall(id: string): Promise<VictoryWall | null> {
 
 // Overwrites victory_wall.json with a fresh run (a re-run fully replaces it).
 export async function writeVictoryWall(id: string, wall: VictoryWall): Promise<void> {
-  await writeTextFile(victoryWallPath(id), JSON.stringify(wall, null, 2), { baseDir: BASE_DIR });
-}
-
-// Same tolerant "missing/corrupt is just absent" parsing as the others; a
-// missing individual field just reads as empty.
-function parseClientCard(text: string): ClientCard | null {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return null;
-  }
-  if (!raw || typeof raw !== "object") return null;
-  const candidate = raw as Record<string, unknown>;
-  if (typeof candidate.generatedAt !== "string") return null;
-  const card = { generatedAt: candidate.generatedAt } as ClientCard;
-  for (const { key } of CLIENT_CARD_FIELDS) {
-    card[key] = typeof candidate[key] === "string" ? (candidate[key] as string) : "";
-  }
-  return card;
+  await writeRecordFile(victoryWallPath(id), JSON.stringify(wall, null, 2), { baseDir: BASE_DIR });
 }
 
 // Reads a record's client_card.json. Returns null if none has been
@@ -395,7 +260,7 @@ export async function readClientCard(id: string): Promise<ClientCard | null> {
 
 // Overwrites client_card.json with a freshly generated card.
 export async function writeClientCard(id: string, card: ClientCard): Promise<void> {
-  await writeTextFile(clientCardPath(id), JSON.stringify(card, null, 2), { baseDir: BASE_DIR });
+  await writeRecordFile(clientCardPath(id), JSON.stringify(card, null, 2), { baseDir: BASE_DIR });
 }
 
 // Reads an arbitrary transcript file's raw text so the caller can
@@ -470,7 +335,7 @@ export async function createRecordFromFile(sourcePath: string): Promise<RecordSu
     reviewed: false,
     openCount: 0,
   };
-  await writeTextFile(metaPath(id), JSON.stringify(meta, null, 2), { baseDir: BASE_DIR });
+  await writeRecordFile(metaPath(id), JSON.stringify(meta, null, 2), { baseDir: BASE_DIR });
 
   return { id, heroFileName, ...meta };
 }

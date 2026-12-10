@@ -11,6 +11,8 @@ import { Navigation } from "./children/Navigation/Navigation";
 import { Hero } from "./children/Hero/Hero";
 import { Detail } from "./children/Detail/Detail";
 import { CloudStatus } from "./children/CloudStatus/CloudStatus";
+import { ShareControl } from "./children/ShareControl/ShareControl";
+import { getActiveSpace } from "@/lib/spaces/activeSpaceStore";
 import position from "./PerformanceReview.position.module.css";
 import styles from "./PerformanceReview.styles.module.css";
 
@@ -158,6 +160,11 @@ export function PerformanceReview() {
             onClosedDateChange={(value) => updateMetaField("closedDate", value)}
             onTitleChange={(value) => updateMetaField("title", value)}
             onRequestVideoUpload={openVideoUpload}
+            titleAction={
+              selected.heroFileName ? (
+                <ShareControl key={selected.id} spaceId={getActiveSpace().id} recordId={selected.id} />
+              ) : null
+            }
           />
           <Detail
             video={selected}

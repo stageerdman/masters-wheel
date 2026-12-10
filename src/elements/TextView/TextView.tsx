@@ -32,6 +32,8 @@ type TextViewProps = {
   clientCardError: string | null;
   victoryWall: VictoryWallControls;
   heroSrc: string | null;
+  // A shared page: no generate, rename, undo or copy controls.
+  readOnly?: boolean;
 };
 
 // Renders whichever text type is active.
@@ -60,6 +62,7 @@ export function TextView({
   clientCardError,
   victoryWall,
   heroSrc,
+  readOnly = false,
 }: TextViewProps) {
   if (kind === "questions") {
     return (
@@ -87,6 +90,7 @@ export function TextView({
         onRenameSpeaker={onRenameTranscriptSpeaker}
         canUndo={canUndoTranscript}
         onUndo={onUndoTranscript}
+        readOnly={readOnly}
       />
     );
   }
@@ -99,13 +103,14 @@ export function TextView({
         isGenerating={isGeneratingClientCard}
         onGenerate={onGenerateClientCard}
         error={clientCardError}
+        readOnly={readOnly}
       />
     );
   }
 
   if (kind === "wins") {
     // Keyed per call so the clip player and reveal state reset when switching calls.
-    return <VictoryWall key={video.id} data={video.victoryWall} heroSrc={heroSrc} controls={victoryWall} />;
+    return <VictoryWall key={video.id} data={video.victoryWall} heroSrc={heroSrc} controls={victoryWall} readOnly={readOnly} />;
   }
 
   if (kind === "scorecard") {

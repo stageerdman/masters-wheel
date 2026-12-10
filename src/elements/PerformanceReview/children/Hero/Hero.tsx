@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type RefObject } from "react";
+import { useState, type ReactNode, type RefObject, type VideoHTMLAttributes } from "react";
 import { MediaPlayer } from "@/elements/MediaPlayer/MediaPlayer";
 import { MetaPanel } from "./children/MetaPanel/MetaPanel";
-import { CALL_STATE_META, type VideoRecord } from "@/elements/PerformanceReview/PerformanceReview.data";
+import { CALL_STATE_META, humanDate, type VideoRecord } from "@/elements/PerformanceReview/PerformanceReview.data";
 import position from "./Hero.position.module.css";
 import styles from "./Hero.styles.module.css";
 
@@ -20,7 +20,21 @@ type HeroProps = {
   onClosedDateChange: (value: string | null) => void;
   onTitleChange: (value: string) => void;
   onRequestVideoUpload: () => void;
+  // The title row's right slot: Share in the app, Download on a shared page.
+  titleAction?: ReactNode;
+  // A shared page: no rename, no editing, notes as plain text (SPEC Part 2).
+  readOnly?: boolean;
+  // Media extras only the shared page passes (controlsList="nodownload").
+  mediaProps?: Omit<VideoHTMLAttributes<HTMLVideoElement>, "src" | "title">;
 };
+
+// MetaPanel's words as one plain line: date · outcome · amount.
+function factsLine(video: VideoRecord): string {
+  const amount =
+    video.offeredAmount !== null ? `${video.offeredAmount.toLocaleString("en-GB")} ${video.offeredCurrency ?? ""}`.trim() : null;
+  const outcome = video.state ? CALL_STATE_META[video.state].label : null;
+  return [video.date ? humanDate(video.date) : null, outcome, amount].filter(Boolean).join(" · ");
+}
 
 export function Hero({
   video,
@@ -35,6 +49,9 @@ export function Hero({
   onClosedDateChange,
   onTitleChange,
   onRequestVideoUpload,
+  titleAction,
+  readOnly = false,
+  mediaProps,
 }: HeroProps) {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
 
@@ -50,7 +67,17 @@ export function Hero({
   return (
     <section className={`${styles.root} ${position.root}`} data-construction>
       <div key={`title-${video.id}`} className={`${styles.pageTurn} ${position.titleBlock}`} data-construction>
-        {isEditingTitle ? (
+        {readOnly && (
+          <p className={styles.eyebrow} data-construction>
+            Shared review
+          </p>
+        )}
+        <div className={position.titleRow} data-construction>
+        {readOnly ? (
+          <h1 className={`${styles.title} ${styles.titleStatic} ${position.title}`} data-construction>
+            {video.title}
+          </h1>
+        ) : isEditingTitle ? (
           <input
             className={`${styles.titleInput} ${position.titleInput}`}
             data-construction
@@ -75,6 +102,22 @@ export function Hero({
             {video.title}
           </h1>
         )}
+        {titleAction}
+        </div>
+        {readOnly ? (
+          <>
+            {factsLine(video) && (
+              <p className={styles.facts} data-construction>
+                {factsLine(video)}
+              </p>
+            )}
+            {video.description && (
+              <p className={styles.facts} data-construction>
+                {video.description}
+              </p>
+            )}
+          </>
+        ) : (
         <MetaPanel
           offeredAmount={video.offeredAmount}
           offeredCurrency={video.offeredCurrency}
@@ -89,11 +132,12 @@ export function Hero({
           onDateChange={onDateChange}
           onClosedDateChange={onClosedDateChange}
         />
+        )}
       </div>
       <div className={position.mediaSlot} data-construction>
         {heroSrc ? (
-          <MediaPlayer ref={videoRef} title={video.title} src={heroSrc} />
-        ) : (
+          <MediaPlayer ref={videoRef} title={video.title} src={heroSrc} {...mediaProps} />
+        ) : readOnly ? null : (
           <button
             type="button"
             className={`${styles.uploadButton} ${position.uploadButton}`}
@@ -105,14 +149,22 @@ export function Hero({
         )}
       </div>
       <div key={`text-${video.id}`} className={`${styles.pageTurn} ${position.textSlot}`} data-construction>
-        <textarea
-          className={`${styles.notes} ${position.notes}`}
-          data-construction
-          value={notes}
-          onChange={(event) => onNotesChange(event.target.value)}
-          placeholder="Notes"
-          aria-label="Notes"
-        />
+        {readOnly ? (
+          notes.trim() && (
+            <div className={`${styles.notesText} ${position.notes}`} data-construction role="region" aria-label="Notes">
+              {notes}
+            </div>
+          )
+        ) : (
+          <textarea
+            className={`${styles.notes} ${position.notes}`}
+            data-construction
+            value={notes}
+            onChange={(event) => onNotesChange(event.target.value)}
+            placeholder="Notes"
+            aria-label="Notes"
+          />
+        )}
       </div>
     </section>
   );

@@ -16,6 +16,8 @@ type ClientCardProps = {
   isGenerating: boolean;
   onGenerate: () => void;
   error: string | null;
+  // Shared page: the Copy button uses the app's clipboard, so it's gone.
+  readOnly?: boolean;
 };
 
 // A summary of the client's situation, generated from the transcript by
@@ -23,7 +25,7 @@ type ClientCardProps = {
 // states as QuestionAnalysis — nothing yet (Generate / error + Try
 // again), generating, or a real result — plus one Copy button that puts
 // the whole card on the clipboard as plain text.
-export function ClientCard({ data, title, isGenerating, onGenerate, error }: ClientCardProps) {
+export function ClientCard({ data, title, isGenerating, onGenerate, error, readOnly = false }: ClientCardProps) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
 
   useEffect(() => {
@@ -88,15 +90,17 @@ export function ClientCard({ data, title, isGenerating, onGenerate, error }: Cli
         <h2 className={`${styles.title} ${position.title}`} data-construction>
           Client Card
         </h2>
-        <button
-          type="button"
-          className={`${styles.copyButton} ${position.copyButton}`}
-          data-construction
-          onClick={handleCopy}
-          aria-live="polite"
-        >
-          {copyState === "copied" ? "Copied" : copyState === "failed" ? "Couldn't copy" : "Copy"}
-        </button>
+        {!readOnly && (
+          <button
+            type="button"
+            className={`${styles.copyButton} ${position.copyButton}`}
+            data-construction
+            onClick={handleCopy}
+            aria-live="polite"
+          >
+            {copyState === "copied" ? "Copied" : copyState === "failed" ? "Couldn't copy" : "Copy"}
+          </button>
+        )}
       </div>
       {isGenerating && (
         <p className={`${styles.statusText} ${position.statusText}`} data-construction>

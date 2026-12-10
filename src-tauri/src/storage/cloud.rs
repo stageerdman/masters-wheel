@@ -92,7 +92,7 @@ impl GraphCloud<'_> {
 
 // A 401 on a bearer call can be one stale token (clock skew, revoked early),
 // so get a fresh one and try once more before calling it a sign-out.
-fn retry_rejected_token<T>(
+pub fn retry_rejected_token<T>(
     token: impl Fn() -> Result<String, OneDriveError>,
     forget: impl Fn(),
     call: impl Fn(&str) -> Result<T, OneDriveError>,

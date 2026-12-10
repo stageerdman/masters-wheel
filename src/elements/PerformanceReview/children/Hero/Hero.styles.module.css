@@ -13,6 +13,33 @@
   color: var(--color-text-muted);
 }
 
+/* Shared page: nothing to rename. */
+.titleStatic,
+.titleStatic:hover {
+  cursor: default;
+  color: var(--color-text);
+}
+
+.eyebrow {
+  font-size: var(--text-size-micro);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.facts {
+  font-size: var(--text-size-label);
+  color: var(--color-text-muted);
+}
+
+.notesText {
+  white-space: pre-wrap;
+  font-size: var(--text-size-body);
+  color: var(--color-text);
+  overflow-y: auto;
+  min-height: 0;
+}
+
 .titleInput {
   background: transparent;
   color: var(--color-text);

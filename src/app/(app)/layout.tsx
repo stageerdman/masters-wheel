@@ -5,7 +5,7 @@ import { AIAssistantVisibilityProvider } from "@/elements/AIAssistant/AIAssistan
 import { AppHeader } from "@/elements/AppHeader/AppHeader";
 import { HeaderActionsProvider } from "@/elements/AppHeader/AppHeader.context";
 import { SpacesProvider } from "@/lib/spaces";
-import "./globals.css";
+import "../globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   description: "Mastery platform prototype.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>

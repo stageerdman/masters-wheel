@@ -1121,3 +1121,20 @@ See `updates/2026-11-16 FRAME-DRILLS - OPEN/`.
       remove-confirm copy, "wrong account" notice.
 - [ ] Transcribing a cloud-only video, Voice Training and Frame Drills
       videos.
+
+## Share a video (`updates/2026-12-10 SHARE-VIDEO - OPEN/`)
+- [x] Share control in the Performance Review Hero: makes an anonymous
+      OneDrive view link (after the video's upload if it's only on this
+      Mac), publishes a snapshot of the call's results and notes, keeps it
+      in sync on every edit, and Stop sharing removes page then link —
+      `src-tauri/src/sharing/`, `src/elements/PerformanceReview/children/ShareControl/`.
+- [x] Public read-only page at `mw.erdman.xyz/page/<id>` (Cloudflare
+      Worker `web/share/`, KV; `src/elements/SharedReview/`): the same
+      Hero/Detail elements with
+      `readOnly`, video streamed from OneDrive by 302 with Range, one
+      Download button, "not shared any more" and "can't reach" states.
+- [x] Deleting a call/video or disconnecting OneDrive stops its shares.
+- [ ] A fresh in-app share checked by a person in a private window
+      (the Worker routes are verified live; see the update's Status).
+- [ ] Upload priority for a shared local-only video; phone tabs on the
+      page.
