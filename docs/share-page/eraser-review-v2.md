@@ -15,7 +15,7 @@ Author: Eraser (Step Eraser). Reads: `SPEC.md` (v2), every file in `screenshots/
 | Copy again later | icon (accent) → Copy link = **2 clicks** | 2 | ✔ |
 | Stop sharing | icon → Stop sharing → Stop sharing = **3 clicks** (the confirm protects everyone who has the link) | 3 | ✔ |
 | Cancel while uploading or linking | icon → Cancel = **2 clicks**, no confirm | 2 | ✔ |
-| Not connected / signed out | icon → read notice → fix link = **2 clicks**, but **2 blocks of text to read** (notice + consent) | 2 clicks, **1 block** | ✘ F1 |
+| Not connected / signed out | icon → read notice → fix link = **2 clicks**, ~~2 blocks~~ **1 block** to read after F1 | 2 clicks, **1 block** | ✔ (F1 fixed) |
 | Viewer | tap link → play = **2 taps**; Download = **+1** | same | ✔ |
 
 ## The brief, checked
@@ -43,10 +43,17 @@ Nothing else needs to change. Step counts are at target everywhere except F1's r
 
 ## Sign-off
 
-_Waiting for Jony's fixes to F1–F3._
+_Signed off. See **Eraser: APPROVED** below._
 
 **Integration (Columbo, captain):** F1–F3 did not come back from Jony, so they were applied at integration, exactly as written above:
 - F1: `shareView` returns `showConsent: false` for `notConnected` and `signedOut`; a test covers it; SPEC S9/S10 consent → —.
 - F2: read-only notes get `.notesReadOnly` (no side padding); the app's textarea is unchanged.
 - F3: `.downloadPhone` uses 2rem side margins (the Hero's edge); the phone notice override is gone too, so it shares the same edge. SPEC Phone section now describes what's built.
 Eraser's sign-off is still needed after Health Analyst's review.
+
+**Eraser: APPROVED (2026-12-10).** I checked the re-shot screenshots (commit 0f3b78c, now in `screenshots/` here) against the code:
+- F1 ✔ `popover-S9-not-connected.png` shows the notice and "Connect OneDrive in Settings". `popover-S10-signed-out.png` shows "OneDrive signed out. Sign in to share." and "Sign in to OneDrive". Neither has a consent paragraph. In code, `shareText.ts` sets `showConsent: false` for both, and `sharing.test.mjs` checks that S1, S12 and S13 still show the consent line. **Reading: 2 blocks → 1.**
+- F2 ✔ In `public-desktop.png`, the notes start at the same left edge as the label, title, facts line and video. `.notesReadOnly` is used only on the read-only notes, so the app's textarea is unchanged.
+- F3 ✔ In `public-phone.png`, the label, title, facts, video, notes and Download all share one left edge and one right edge (64 px in the 2x image, which is 2rem).
+
+Final step counts: first share 2 clicks with 1 sentence to read · copy again 2 · stop 3 (with confirm) · cancel 2 · not connected or signed out 2 clicks with 1 block to read · viewer 2 taps, +1 for Download. Every flow is at target. Watch-after-launch items are unchanged (above).
