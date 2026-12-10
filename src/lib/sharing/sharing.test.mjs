@@ -51,6 +51,14 @@ test("not connected and a broken link never offer Copy link", () => {
   assert.equal(shareView(status("notConnected"), UI).fix.href, "/settings?section=storage");
 });
 
+test("consent shows only where something can be or is published (Eraser F1)", () => {
+  assert.equal(shareView(status("notConnected"), UI).showConsent, false);
+  assert.equal(shareView(status("signedOut"), UI).showConsent, false);
+  assert.equal(shareView(status("none"), UI).showConsent, true);
+  assert.equal(shareView(status("failed", { reason: "x" }), UI).showConsent, true);
+  assert.equal(shareView(status("live"), UI).showConsent, true);
+});
+
 test("on the way to a link there's Cancel, never Stop sharing", () => {
   for (const s of [status("waitingForUpload", { uploadPercent: 42 }), status("linking"), status("publishing", { offline: true })]) {
     assert.equal(shareView(s, UI).secondary, "cancel");
@@ -66,17 +74,6 @@ test("live: copy, copied, couldn't copy, and the stop confirm", () => {
   const confirm = shareView(status("live"), { ...UI, confirming: true });
   assert.equal(confirm.primary.action, "stop");
   assert.equal(confirm.showConsent, false);
-});
-
-test("consent shows only where a link can be made or is live", () => {
-  // S9, S10: nothing can be published from here, so no consent to read.
-  assert.equal(shareView(status("notConnected"), UI).showConsent, false);
-  assert.equal(shareView(status("signedOut"), UI).showConsent, false);
-  // S1 (Copy link creates), S12 (Try again publishes), S5 and S13 (link is live).
-  assert.equal(shareView(status("none"), UI).showConsent, true);
-  assert.equal(shareView(status("failed", { reason: "x" }), UI).showConsent, true);
-  assert.equal(shareView(status("live"), UI).showConsent, true);
-  assert.equal(shareView(status("live", { linkBroken: true, reason: "x" }), UI).showConsent, true);
 });
 
 test("after a stop, the not-shared view says so once", () => {

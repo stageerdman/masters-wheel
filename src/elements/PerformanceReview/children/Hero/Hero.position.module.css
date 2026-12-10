@@ -62,8 +62,8 @@
   padding: 0.75rem;
 }
 
-/* Read-only notes have no box, so they share the title's and video's left
-   edge; only the textarea needs inner side padding. */
+/* Read-only notes (shared page): no side inset, so they share the left edge
+   of the title, facts and video. */
 .notesReadOnly {
   padding-left: 0;
   padding-right: 0;

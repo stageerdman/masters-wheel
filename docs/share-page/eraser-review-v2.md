@@ -44,3 +44,9 @@ Nothing else needs to change. Step counts are at target everywhere except F1's r
 ## Sign-off
 
 _Waiting for Jony's fixes to F1–F3._
+
+**Integration (Columbo, captain):** F1–F3 did not come back from Jony, so they were applied at integration, exactly as written above:
+- F1: `shareView` returns `showConsent: false` for `notConnected` and `signedOut`; a test covers it; SPEC S9/S10 consent → —.
+- F2: read-only notes get `.notesReadOnly` (no side padding); the app's textarea is unchanged.
+- F3: `.downloadPhone` uses 2rem side margins (the Hero's edge); the phone notice override is gone too, so it shares the same edge. SPEC Phone section now describes what's built.
+Eraser's sign-off is still needed after Health Analyst's review.
