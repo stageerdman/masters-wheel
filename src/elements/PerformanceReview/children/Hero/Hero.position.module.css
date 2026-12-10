@@ -61,3 +61,10 @@
   resize: none;
   padding: 0.75rem;
 }
+
+/* Read-only notes have no box, so they share the title's and video's left
+   edge; only the textarea needs inner side padding. */
+.notesReadOnly {
+  padding-left: 0;
+  padding-right: 0;
+}

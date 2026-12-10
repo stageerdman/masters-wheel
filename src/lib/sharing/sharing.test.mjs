@@ -68,6 +68,17 @@ test("live: copy, copied, couldn't copy, and the stop confirm", () => {
   assert.equal(confirm.showConsent, false);
 });
 
+test("consent shows only where a link can be made or is live", () => {
+  // S9, S10: nothing can be published from here, so no consent to read.
+  assert.equal(shareView(status("notConnected"), UI).showConsent, false);
+  assert.equal(shareView(status("signedOut"), UI).showConsent, false);
+  // S1 (Copy link creates), S12 (Try again publishes), S5 and S13 (link is live).
+  assert.equal(shareView(status("none"), UI).showConsent, true);
+  assert.equal(shareView(status("failed", { reason: "x" }), UI).showConsent, true);
+  assert.equal(shareView(status("live"), UI).showConsent, true);
+  assert.equal(shareView(status("live", { linkBroken: true, reason: "x" }), UI).showConsent, true);
+});
+
 test("after a stop, the not-shared view says so once", () => {
   assert.match(shareView(status("none"), { ...UI, justStopped: true }).stoppedLine, /^Link stopped/);
   assert.equal(shareView(status("none"), UI).stoppedLine, null);

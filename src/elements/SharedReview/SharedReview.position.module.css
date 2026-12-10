@@ -93,7 +93,8 @@
   .downloadPhone {
     display: flex;
     height: 44px;
-    margin: 0 1rem 1rem;
+    /* Same 2rem side inset as Hero's title, video and notes above it. */
+    margin: 0 2rem 1rem;
   }
 
   .notice {
