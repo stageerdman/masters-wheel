@@ -10,17 +10,22 @@
 //
 // Start (`run:` in .project) uses `launch` after building, so the studio's
 // Start and the user's /Applications app are always the same, newest build.
+// A checkout that is behind main never installs (see build-freshness.mjs):
+// `launch` then opens its own bundle and leaves /Applications alone.
 
 import { existsSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { refsHeadIsBehind } from "./build-freshness.mjs";
 
 const APP_NAME = "Master's Wheel.app";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BUNDLE = path.join(ROOT, "src-tauri/target/release/bundle/macos", APP_NAME);
 const INSTALLED = path.join("/Applications", APP_NAME);
-const RUNNING_BINARY = path.join(INSTALLED, "Contents/MacOS/app");
+// Any copy, installed or a checkout's own bundle: they share one bundle id,
+// so a running one would swallow `open` of another.
+const RUNNING_BINARY = path.join(APP_NAME, "Contents/MacOS/app");
 const BUNDLE_ID = "com.erdman.masterswheel";
 const QUIT_TIMEOUT_MS = 15000;
 
@@ -52,13 +57,20 @@ function requireBundle() {
   if (!existsSync(BUNDLE)) throw new Error(`app-bundle: no build at ${BUNDLE}; run \`npm run app:build\` first`);
 }
 
+function behindMainMessage(behind) {
+  return `app-bundle: this checkout is behind ${behind.join(" and ")}; merge main first. /Applications keeps its newer build.`;
+}
+
 const actions = {
   open() {
     requireBundle();
+    quitRunning();
     run("open", [BUNDLE]);
   },
   install() {
     requireBundle();
+    const behind = refsHeadIsBehind(ROOT);
+    if (behind.length) throw new Error(behindMainMessage(behind));
     quitRunning();
     rmSync(INSTALLED, { recursive: true, force: true });
     // ditto keeps the bundle's symlinks, extended attributes and signature.
@@ -66,6 +78,11 @@ const actions = {
     console.log(`app-bundle: installed ${BUNDLE} -> ${INSTALLED}`);
   },
   launch() {
+    const behind = refsHeadIsBehind(ROOT);
+    if (behind.length) {
+      console.warn(`${behindMainMessage(behind)} Opening this checkout's own build instead.`);
+      return actions.open();
+    }
     actions.install();
     run("open", [INSTALLED]);
   },
