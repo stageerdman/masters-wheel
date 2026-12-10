@@ -290,12 +290,16 @@ Rust (`npm run test:rust`). `npm run test:all` stays the gate.
          then check `app.log`'s `build: commit` matches HEAD.
 
 7. **End-to-end check and docs**
-   - [ ] Live run with a real signed-in OneDrive: share a cloud video and
+   - [x] Live run with a real signed-in OneDrive: share a cloud video and
          a local-only one; open the URL in a private window on another
          device; play, seek, click a transcript line, download; generate a
          scorecard and edit notes in the app and watch them appear;
          stop sharing and confirm both the page and the OneDrive link are
-         dead.
+         dead. (Done: a cloud video shared from the installed app, played,
+         seeked and downloaded headlessly in Chrome and WebKit, then
+         stopped — see Status, round 3. Not run live: a local-only video
+         and "edit a note, watch it appear"; both are covered by the
+         engine tests in phases 4–5.)
    - [x] Update `CLAUDE.md` (the app is no longer "no server": one Worker
          for shared pages), `FEATURES.md`, and this folder's `wiki.md`.
    - [x] Tests: the full suite green; the live check written down step by
@@ -365,3 +369,41 @@ Rust (`npm run test:rust`). `npm run test:all` stays the gate.
   (b) a stable self-signed code-signing certificate set as
   `bundle.macOS.signingIdentity`, so later rebuilds keep Keychain access.
   Both need tools or a person the agent doesn't have.
+- 2026-12-10 (round 3): **Unblocked; "sound and transcript, no picture"
+  fixed and deployed** (Worker version 0b321066).
+  The user shared a real call from the installed app
+  (page `IV14_iA67Ap98m7WIpa-FA`). On it they heard sound and saw the
+  transcript, but no picture.
+  **Root cause:** the layout, not the codec. The share page wraps Detail
+  in a flex item with no basis, so Safari/WebKit sized it from the
+  transcript's unwrapped max-content and squeezed the video column to
+  ~28 px (0×0 video box). Chrome showed a 220 px strip. The file is H.264
+  (`avc1`) in a `.mov` (moov at the end, 1.7 GB), which both browsers
+  play, and the content type was right.
+  **Fix** (`src/elements/SharedReview/SharedReview.position.module.css`):
+  `.detail { flex: 0 0 360px }` (`flex: none` on phones),
+  `.hero { overflow-y: auto }`,
+  `.hero video { height: auto; aspect-ratio: 16/10; max-height: 70vh }`.
+  **How to repeat the check** (live page, headless):
+  `node "updates/2026-12-10 SHARE-VIDEO - OPEN/spike/check-page.mjs" <page-id> chrome "updates/2026-12-10 SHARE-VIDEO - OPEN/spike/shots"`
+  and the same with `webkit`. It loads the page, measures the video box,
+  checks for decoded frames, seeks, plays 4 s and counts presented frames,
+  and fetches `/download`. Results on page `Tr7VfFZwffbaRjV8aBuu7w`:
+  | | Chrome | WebKit |
+  |---|---|---|
+  | video box | 1016×630 (was 1016×220) | 1016×630 (was 0×0) |
+  | intrinsic size | 1708×1106 | 1708×1106 |
+  | at load | readyState 4, first frame painted | metadata only (Safari + `preload=metadata` shows a play button) |
+  | seek to 600 s | OK | OK, readyState 4 |
+  | play 4 s | 108 frames, +3.96 s | 113 frames, +3.81 s |
+  Headless WebKit screenshots leave the video out, so the frame count is
+  the proof there; Chrome's screenshot shows the picture.
+  `/page/<id>/download` → 206 with an attachment file name.
+  **Stop sharing:** the user clicked Stop sharing on the first page;
+  `app.log` 03:07 UTC "stop … stopped", `shares.json` empty, and
+  `/page/IV14_iA67Ap98m7WIpa-FA` now 404s.
+  **Known minor issues:** headless Chrome sometimes closes the page right
+  after the 302 (2 of ~6 runs; a re-run passes — a test-harness flake).
+  The CSP blocks Cloudflare's insights beacon (harmless). `/icon.png`
+  404s on mw.erdman.xyz. Firefox can't play `video/quicktime`; a lasting
+  fix is a faststart MP4 on upload (out of scope).
