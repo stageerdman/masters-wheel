@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode, type RefObject, type VideoHTMLAttributes } from "react";
 import { MediaPlayer } from "@/elements/MediaPlayer/MediaPlayer";
+import { useRenderCount } from "@/lib/perf/useRenderCount";
 import { MetaPanel } from "./children/MetaPanel/MetaPanel";
 import { CALL_STATE_META, humanDate, type VideoRecord } from "@/elements/PerformanceReview/PerformanceReview.data";
 import position from "./Hero.position.module.css";
@@ -54,6 +55,7 @@ export function Hero({
   readOnly = false,
   mediaProps,
 }: HeroProps) {
+  useRenderCount("Hero");
   const [isEditingTitle, setIsEditingTitle] = useState(false);
 
   // Switching to a different record while mid-edit shouldn't leave the

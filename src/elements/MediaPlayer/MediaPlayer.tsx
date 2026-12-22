@@ -1,6 +1,7 @@
 import { forwardRef, type VideoHTMLAttributes } from "react";
 import position from "./MediaPlayer.position.module.css";
 import styles from "./MediaPlayer.styles.module.css";
+import { useRenderCount } from "@/lib/perf/useRenderCount";
 
 // Extra <video> attributes pass through; only the shared page uses them
 // (controlsList="nodownload", preload="metadata").
@@ -19,6 +20,7 @@ export const MediaPlayer = forwardRef<HTMLVideoElement, MediaPlayerProps>(functi
   { title, src, ...extra },
   ref
 ) {
+  useRenderCount("MediaPlayer");
   return (
     <video
       ref={ref}
