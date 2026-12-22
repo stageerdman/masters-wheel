@@ -59,3 +59,31 @@ way and also produced `{}`.
   session: the records live in `~/Documents/Master's Wheel`, which this
   agent cannot read. The fix does not depend on knowing which variant
   it is — every variant above now resolves or returns a clear error.
+
+### Phase 3 — proof on the real call (done)
+- Real folder: `Closer/records/2026-12-21 RolePlay   DealMakers
+  2026⧸12⧸18 18 34 CET<NBSP>– Recording [1d3FCfuW…]`. The user's chat
+  tagged it with a plain space instead of the no-break space: that was
+  the empty `{}`. Regression test: `no_break_space_before_en_dash_matches_plain_space`.
+- `proof/probe-mcp.mjs`: the built binary as MCP server, asked with the
+  plain-space id, returns meta, notes (1039 chars), transcript
+  (30344 chars, paginated) and 36 questions.
+- `proof/ask-review.mjs`: `claude -p` with the same flags and prompt
+  framing as assistant.rs, the user's agent (Lukas AI) and the user's
+  own Czech ask. The model read the full transcript (2 pages) and wrote
+  an 8000-char review (not committed: it quotes a private call): scorecard, verdict, wins, fixes with quotes
+  and timestamps, missed moment, action steps. It told Alina (closer)
+  and Šárka (prospect) apart from the content.
+- Start: `npm run app:start` installed and launched build ee8c2f0
+  (app.log `build: commit ee8c2f0`).
+
+## Known limits
+- The stored transcript is still all "Speaker 1": it was made before the
+  diarization fix. The video (hero.mp4, 232 MB) is only in OneDrive, and
+  the records folder is read-only for agents, so it can't be re-made
+  from here. In the app: open the call, Transcript → ⟳ Regenerate. The
+  app downloads the video first (CLOUD-VIDEO-DOWNLOAD), then the new
+  single-track diarization splits the voices.
+- `next build` sometimes stops once with a Next.js security notice
+  ("SecurityFatalError"); running it again continues. Upgrading Next.js
+  removes it.
