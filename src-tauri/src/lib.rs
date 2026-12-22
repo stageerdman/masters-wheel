@@ -3,7 +3,8 @@ mod avatar;
 mod claude_cli;
 mod dotenv;
 mod knowledge;
-mod media_server;
+// pub for examples/media_server.rs (the FIX-LAGGING stress harness).
+pub mod media_server;
 pub mod mcp;
 mod onedrive;
 mod rnnoise;

@@ -20,7 +20,9 @@
     "site:standalone": "node presentation/site/bundle.mjs",
     "share:build": "next build && node web/share/scripts/copy-page.mjs",
     "share:deploy": "npm run share:build && wrangler deploy --config web/share/wrangler.toml",
-    "test:all": "npm test && npm run test:rust"
+    "perf:media-server": "cargo run --quiet --manifest-path src-tauri/Cargo.toml --example media_server --",
+    "perf:video-stress": "PLAYWRIGHT_BROWSERS_PATH=0 node scripts/perf/video-stress.mjs",
+    "test:all":"npm test && npm run test:rust"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

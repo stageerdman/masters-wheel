@@ -1,0 +1,35 @@
+// Runs the app's real media server standalone (src-tauri/examples/
+// media_server.rs) and keeps its latest busy-worker stats.
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+
+export function startMediaServer(root) {
+  const child = spawn("npm", ["run", "--silent", "perf:media-server", "--", root, "0"], {
+    stdio: ["ignore", "pipe", "inherit"],
+    detached: true, // own process group, so stop() also ends cargo's child
+  });
+  const stats = { busy: 0, requests: 0 };
+  const port = new Promise((resolve, reject) => {
+    child.on("exit", (code) => reject(new Error(`media server exited (code ${code}) before binding`)));
+    createInterface({ input: child.stdout }).on("line", (line) => {
+      const bound = /^PORT (\d+)/.exec(line);
+      if (bound) resolve(Number(bound[1]));
+      const s = /^STATS busy=(\d+) requests=(\d+)/.exec(line);
+      if (s) Object.assign(stats, { busy: Number(s[1]), requests: Number(s[2]) });
+    });
+  });
+  return { port, stats, stop: () => process.kill(-child.pid) };
+}
+
+// Milliseconds until a fresh 2-byte range request answers, or null when it
+// doesn't within `timeoutMs` — what the player's next seek waits for.
+export async function freshRequestMs(url, timeoutMs = 2000) {
+  const start = performance.now();
+  try {
+    const res = await fetch(url, { headers: { Range: "bytes=0-1" }, signal: AbortSignal.timeout(timeoutMs) });
+    await res.arrayBuffer();
+    return Math.round(performance.now() - start);
+  } catch {
+    return null;
+  }
+}
