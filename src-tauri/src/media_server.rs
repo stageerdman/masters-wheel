@@ -27,7 +27,10 @@ use std::{
   io::{Read, Seek, SeekFrom},
   net::Ipv4Addr,
   path::{Path, PathBuf},
-  sync::{Arc, Mutex},
+  sync::{
+    atomic::{AtomicUsize, Ordering},
+    Arc, Mutex,
+  },
 };
 
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
@@ -43,6 +46,7 @@ pub type CloudFallback = Arc<dyn Fn(&Path) -> Option<String> + Send + Sync>;
 pub struct MediaServerHandle {
   root: Arc<Mutex<PathBuf>>,
   fallback: Arc<Mutex<Option<CloudFallback>>>,
+  pub stats: Arc<ServerStats>,
 }
 
 impl MediaServerHandle {
@@ -56,32 +60,52 @@ impl MediaServerHandle {
 }
 
 pub fn spawn(initial_root: PathBuf) -> MediaServerHandle {
+  spawn_on(PORT, initial_root).0
+}
+
+// Performance tracking (updates/2026-12-22 FIX-LAGGING): how many workers
+// are inside a request right now, and how many requests were served.
+#[derive(Default)]
+pub struct ServerStats {
+  pub busy_workers: AtomicUsize,
+  pub requests: AtomicUsize,
+}
+
+// Binds `port` (0 = any free port, for tests and the stress harness) and
+// returns the handle plus the port actually bound, or None if binding failed.
+pub fn spawn_on(port: u16, initial_root: PathBuf) -> (MediaServerHandle, Option<u16>) {
   let root = Arc::new(Mutex::new(initial_root));
   let fallback: Arc<Mutex<Option<CloudFallback>>> = Arc::new(Mutex::new(None));
-  let handle = MediaServerHandle { root: Arc::clone(&root), fallback: Arc::clone(&fallback) };
+  let stats = Arc::new(ServerStats::default());
+  let handle = MediaServerHandle { root: Arc::clone(&root), fallback: Arc::clone(&fallback), stats: Arc::clone(&stats) };
 
-  let server = match Server::http((Ipv4Addr::LOCALHOST, PORT)) {
+  let server = match Server::http((Ipv4Addr::LOCALHOST, port)) {
     Ok(server) => Arc::new(server),
     Err(e) => {
-      eprintln!("media server: failed to bind 127.0.0.1:{PORT}: {e}");
-      return handle;
+      log::error!("media server: failed to bind 127.0.0.1:{port}: {e}");
+      return (handle, None);
     }
   };
+  let bound_port = server.server_addr().to_ip().map(|addr| addr.port());
 
   for _ in 0..WORKER_THREADS {
     let server = Arc::clone(&server);
     let root = Arc::clone(&root);
     let fallback = Arc::clone(&fallback);
+    let stats = Arc::clone(&stats);
     std::thread::spawn(move || {
       while let Ok(request) = server.recv() {
         let current_root = root.lock().expect("media server root mutex poisoned").clone();
         let current_fallback = fallback.lock().expect("media server fallback mutex poisoned").clone();
+        stats.requests.fetch_add(1, Ordering::Relaxed);
+        stats.busy_workers.fetch_add(1, Ordering::Relaxed);
         handle_request(request, &current_root, current_fallback.as_ref());
+        stats.busy_workers.fetch_sub(1, Ordering::Relaxed);
       }
     });
   }
 
-  handle
+  (handle, bound_port)
 }
 
 fn handle_request(request: Request, root: &Path, fallback: Option<&CloudFallback>) {
@@ -254,5 +278,88 @@ fn mime_type_for(path: &Path) -> &'static str {
     Some(ext) if ext == "mp4" || ext == "m4v" => "video/mp4",
     Some(ext) if ext == "webm" => "video/webm",
     _ => "application/octet-stream",
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use std::{
+    io::Write,
+    net::TcpStream,
+    time::{Duration, Instant},
+  };
+
+  const VIDEO: &str = "call.mp4";
+
+  fn temp_root_with_video(megabytes: usize) -> PathBuf {
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+    let root = std::env::temp_dir().join(format!("mw-media-test-{}-{nanos}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join(VIDEO), vec![0u8; megabytes * 1024 * 1024]).unwrap();
+    root
+  }
+
+  fn send_range_request(port: u16, range: &str) -> TcpStream {
+    let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+    write!(stream, "GET /{VIDEO} HTTP/1.1\r\nHost: localhost\r\nRange: bytes={range}\r\n\r\n").unwrap();
+    stream
+  }
+
+  // What WebKit's media loader does once a paused player has buffered
+  // enough: keeps the `bytes=N-` connection open and stops reading it.
+  fn open_stalled_stream(port: u16) -> TcpStream {
+    let mut stream = send_range_request(port, "0-");
+    let mut first_bytes = [0u8; 4096];
+    stream.read_exact(&mut first_bytes).unwrap();
+    stream
+  }
+
+  fn wait_until(deadline: Duration, condition: impl Fn() -> bool) -> bool {
+    let start = Instant::now();
+    while start.elapsed() < deadline {
+      if condition() {
+        return true;
+      }
+      std::thread::sleep(Duration::from_millis(10));
+    }
+    condition()
+  }
+
+  // Milliseconds until a fresh small range request gets its status line,
+  // or None if it took longer than `timeout`.
+  fn fresh_request_ms(port: u16, timeout: Duration) -> Option<u128> {
+    let start = Instant::now();
+    let mut stream = send_range_request(port, "0-1");
+    stream.set_read_timeout(Some(timeout)).unwrap();
+    let mut status = [0u8; 12];
+    stream.read_exact(&mut status).ok().map(|_| start.elapsed().as_millis())
+  }
+
+  #[test]
+  fn serves_a_fresh_request_while_idle() {
+    let (_handle, port) = spawn_on(0, temp_root_with_video(1));
+    assert!(fresh_request_ms(port.unwrap(), Duration::from_secs(2)).is_some());
+  }
+
+  // FIX-LAGGING root cause (updates/2026-12-22 FIX-LAGGING - OPEN): each
+  // paused/abandoned player stream pins one of the WORKER_THREADS forever,
+  // so after a few pause/seek cycles every new request — the next seek —
+  // waits for a worker that never frees up. Ignored until the fix lands;
+  // run it with `npm run test:rust -- media_server --ignored`.
+  #[test]
+  #[ignore = "reproduces the FIX-LAGGING cause; un-ignore with the fix"]
+  fn stalled_streams_do_not_block_new_requests() {
+    let (handle, port) = spawn_on(0, temp_root_with_video(64));
+    let port = port.unwrap();
+    let mut held = Vec::new();
+    for paused in 1..=WORKER_THREADS + 2 {
+      held.push(open_stalled_stream(port));
+      wait_until(Duration::from_secs(1), || handle.stats.busy_workers.load(Ordering::Relaxed) >= paused.min(WORKER_THREADS));
+      let busy = handle.stats.busy_workers.load(Ordering::Relaxed);
+      let latency = fresh_request_ms(port, Duration::from_secs(2));
+      eprintln!("paused streams={paused} busy workers={busy}/{WORKER_THREADS} fresh request={latency:?} ms");
+      assert!(latency.is_some(), "a new request hung with {paused} paused streams open ({busy} workers busy)");
+    }
   }
 }
