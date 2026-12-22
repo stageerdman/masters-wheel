@@ -28,6 +28,8 @@
 /web/share/.wrangler/
 # a spike's live OneDrive link
 /updates/*/spike/link.json
+# proof runs on the user's real recordings (audio, raw transcripts)
+/updates/*/proof/scratch/
 
 # misc
 .DS_Store

@@ -77,13 +77,42 @@ way and also produced `{}`.
 - Start: `npm run app:start` installed and launched build ee8c2f0
   (app.log `build: commit ee8c2f0`).
 
+### Phase 4 — diarization on a real mixed-track recording (done)
+- `proof/diarize-real.mjs` runs transcribe.rs's single-track path step
+  for step (ffprobe track count → ffmpeg with the same RNNoise filter and
+  SPEECH_MP3_ARGS → scribe_v2 with `diarize=true` → same token parsing)
+  and feeds the words to the app's own `tracksToDialogueEntries`. Audio,
+  raw response and transcript stay in `proof/scratch/` (gitignored).
+- Recording: Closer training "Diagnostická konzultace zdarma s koučem
+  Muž 2.0" (47 min, one mono audio track: a coach selling to a prospect).
+- Result: ElevenLabs found 2 voices (speaker_0, speaker_1). 306 turns:
+  Speaker 1 153 turns / 2034 words (the coach: frames the call, asks
+  "co je ten hlavní důvod…", "je to pokaždé…", summarises, closes),
+  Speaker 2 153 turns / 2637 words (the prospect: describes the problem,
+  objects, says goodbye). Spot checks at 0–2 min, 20–21 min and 46–47 min:
+  every line sits with the right person.
+
+### Regenerate keeps the rest of the record (checked in code)
+- ⟳ Regenerate → `openGenerateTranscriptFor` → `startGenerateTranscript`;
+  on success it calls only `writeTranscript` (`transcript.md`,
+  PerformanceReview.script.ts:542-556). Scorecard and question analysis
+  are written only from their own buttons (:915, :920); notes only from
+  the notes editor (:364). The storage layer touches only the video and
+  its `.webloc`.
+- `proof/record-fingerprint.mjs` fingerprints a record. Alina today:
+  `question_analysis.json 83d1571585051bb3`, `scorecard.json
+  78be3ea1bdfd07de`, `user_notes.md 5317a33c7310ad40`, `meta.json
+  a9156bdfb4e0fb36`, `transcript.md ae013f844589868f` (Speaker 1 only).
+  After Regenerate only the transcript line may change (meta.json may
+  change too: the app bumps `openCount` each time the call is opened).
+
 ## Known limits
-- The stored transcript is still all "Speaker 1": it was made before the
-  diarization fix. The video (hero.mp4, 232 MB) is only in OneDrive, and
-  the records folder is read-only for agents, so it can't be re-made
-  from here. In the app: open the call, Transcript → ⟳ Regenerate. The
-  app downloads the video first (CLOUD-VIDEO-DOWNLOAD), then the new
-  single-track diarization splits the voices.
+- Alina's own transcript is still all "Speaker 1". Its video is only in
+  OneDrive. The OneDrive sign-in is in the user's Keychain, and the
+  records folder is read-only for agents. So re-running it is a user
+  step (raised with Pixel): open the call, Transcript → ⟳ Regenerate.
+  The app downloads the video first, then splits the voices the same way
+  as Phase 4.
 - `next build` sometimes stops once with a Next.js security notice
   ("SecurityFatalError"); running it again continues. Upgrading Next.js
   removes it.
