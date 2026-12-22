@@ -99,10 +99,9 @@ pub struct WordTiming {
     #[serde(rename = "leadSpace")]
     pub lead_space: bool,
     // Only populated when the ElevenLabs call that produced this word asked
-    // for diarization (see transcribe_mp3_with_elevenlabs's `diarize` flag,
-    // used by generate_voice_transcript) — None for every word from the
-    // track-based pipeline above, which already gets its speaker signal
-    // from which audio track a word came from.
+    // for diarization (see transcribe_mp3_with_elevenlabs's `diarize` flag
+    // and track_needs_diarization) — None when the speaker signal comes
+    // from which audio track a word came from instead.
     #[serde(rename = "speakerId")]
     pub speaker_id: Option<String>,
 }
@@ -553,6 +552,14 @@ pub async fn generate_transcript(
     result
 }
 
+// With 2+ kept tracks, each track is one mic, so which track a word came
+// from already says who spoke it. A single track is a mixed recording
+// (a Zoom/Teams export puts every voice on one stream) — without
+// diarization every voice in it collapsed under one speaker label.
+fn track_needs_diarization(track_count: usize) -> bool {
+    track_count == 1
+}
+
 fn transcribe_tracks(
     app: &AppHandle,
     job_id: &str,
@@ -582,11 +589,8 @@ fn transcribe_tracks(
             if control.is_cancelled() {
                 return Err(CANCELLED.to_string());
             }
-            // Speaker separation here already comes from which
-            // audio track a word was extracted from — diarization
-            // would be redundant (and is Voice Training's own
-            // option, see generate_voice_transcript below).
-            transcribe_mp3_with_elevenlabs(api_key, &tmp_path, false, control, &progress)
+            let diarize = track_needs_diarization(track_count);
+            transcribe_mp3_with_elevenlabs(api_key, &tmp_path, diarize, control, &progress)
         });
         let _ = std::fs::remove_file(&tmp_path);
         let value = response?;
@@ -680,6 +684,28 @@ mod tests {
         let stderr = "  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0\rcurl: (28) Operation timed out after 600001 milliseconds\n";
         assert_eq!(curl_error_line(stderr).as_deref(), Some("curl: (28) Operation timed out after 600001 milliseconds"));
         assert_eq!(curl_error_line("100 2929k  100    11"), None);
+    }
+
+    // Regression: a single mixed track was sent without diarization, so a
+    // two-person call came back entirely as "Speaker 1".
+    #[test]
+    fn only_a_single_mixed_track_is_diarized() {
+        assert!(track_needs_diarization(1));
+        assert!(!track_needs_diarization(2));
+        assert!(!track_needs_diarization(3));
+    }
+
+    #[test]
+    fn diarized_words_keep_their_speaker_id() {
+        let response = serde_json::json!({ "words": [
+            { "type": "word", "text": "Ahoj", "start": 0.0, "end": 0.4, "speaker_id": "speaker_0" },
+            { "type": "spacing", "text": " ", "start": 0.4, "end": 0.5 },
+            { "type": "word", "text": "Mhm.", "start": 1.0, "end": 1.3, "speaker_id": "speaker_1" },
+        ]});
+        let words = words_from_elevenlabs_response(&response);
+        let speakers: Vec<_> = words.iter().map(|w| w.speaker_id.as_deref()).collect();
+        assert_eq!(speakers, [Some("speaker_0"), Some("speaker_1")]);
+        assert!(words[1].lead_space);
     }
 
     #[test]
