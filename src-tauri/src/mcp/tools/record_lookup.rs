@@ -129,6 +129,18 @@ mod tests {
         assert_eq!(resolve(&root.0, "2026-12-20 Recording at 1.00.00 PM"), Ok(id.into()));
     }
 
+    // The real "Alina - Roleplay" folder: a Google Drive export name with a
+    // no-break space before the en dash, which the chat tag stored as a
+    // plain space.
+    #[test]
+    fn no_break_space_before_en_dash_matches_plain_space() {
+        let root = TempRoot::new("nbsp-dash");
+        let id = "2026-12-21 RolePlay   DealMakers   2026\u{29F8}12\u{29F8}18 18 34 CET\u{00A0}\u{2013} Recording [1d3F]";
+        root.add(id, "Alina - Roleplay", "2026-12-21");
+        let as_tagged = "2026-12-21 RolePlay   DealMakers   2026\u{29F8}12\u{29F8}18 18 34 CET \u{2013} Recording [1d3F]";
+        assert_eq!(resolve(&root.0, as_tagged), Ok(id.into()));
+    }
+
     #[test]
     fn decomposed_diacritics_match_composed() {
         let root = TempRoot::new("nfd");
