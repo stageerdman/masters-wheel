@@ -23,10 +23,6 @@ pub fn records_root() -> PathBuf {
     PathBuf::from(home).join("Documents").join("Master's Wheel").join("Default").join("records")
 }
 
-pub fn record_dir(record_id: &str) -> PathBuf {
-    records_root().join(record_id)
-}
-
 // The Space's whole training/ root — used by list_training_sessions/
 // get_training_session, which (unlike the AITrainerPane's scoped tool
 // below) need to resolve an arbitrary session_id the model passes in.

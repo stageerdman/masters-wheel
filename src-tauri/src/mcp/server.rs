@@ -76,10 +76,15 @@ impl MastersWheelServer {
             get_performance_review::GetPerformanceReviewInput,
         >,
     ) -> Result<CallToolResult, McpError> {
-        permission::mark_read(ResourceKind::PerformanceReview, &record_id).await;
-        let content = get_performance_review::read(&record_id, &documents, offset, limit);
-        let json = serde_json::to_string_pretty(&content).map_err(|e| McpError::internal_error(e.to_string(), None))?;
-        Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
+        let root = crate::mcp::paths::records_root();
+        match get_performance_review::read(&root, &record_id, &documents, offset, limit) {
+            Ok(content) => {
+                permission::mark_read(ResourceKind::PerformanceReview, &content.record_id).await;
+                let json = serde_json::to_string_pretty(&content).map_err(|e| McpError::internal_error(e.to_string(), None))?;
+                Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
+            }
+            Err(message) => Ok(CallToolResult::success(vec![ContentBlock::text(message)])),
+        }
     }
 
     #[tool(
