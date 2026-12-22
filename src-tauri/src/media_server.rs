@@ -36,7 +36,9 @@ use std::{
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
 const PORT: u16 = 47821;
-const WORKER_THREADS: usize = 4;
+// A page with a hero and a few clip players opens well under this; more
+// means streams are being left open and not released.
+const MANY_ACTIVE_REQUESTS: usize = 16;
 
 // For a video that isn't on this Mac: a URL it can be streamed from
 // instead (OneDrive, see storage/service.rs), given its would-be path.
@@ -63,11 +65,11 @@ pub fn spawn(initial_root: PathBuf) -> MediaServerHandle {
   spawn_on(PORT, initial_root).0
 }
 
-// Performance tracking (updates/2026-12-22 FIX-LAGGING): how many workers
-// are inside a request right now, and how many requests were served.
+// Performance tracking (updates/2026-12-22 FIX-LAGGING): how many requests
+// are being served right now, and how many were served in total.
 #[derive(Default)]
 pub struct ServerStats {
-  pub busy_workers: AtomicUsize,
+  pub active_requests: AtomicUsize,
   pub requests: AtomicUsize,
 }
 
@@ -88,28 +90,50 @@ pub fn spawn_on(port: u16, initial_root: PathBuf) -> (MediaServerHandle, Option<
   };
   let bound_port = server.server_addr().to_ip().map(|addr| addr.port());
 
-  for _ in 0..WORKER_THREADS {
-    let server = Arc::clone(&server);
-    let root = Arc::clone(&root);
-    let fallback = Arc::clone(&fallback);
-    let stats = Arc::clone(&stats);
-    std::thread::spawn(move || {
-      while let Ok(request) = server.recv() {
-        let current_root = root.lock().expect("media server root mutex poisoned").clone();
-        let current_fallback = fallback.lock().expect("media server fallback mutex poisoned").clone();
-        let served = stats.requests.fetch_add(1, Ordering::Relaxed) + 1;
-        // The FIX-LAGGING suspect: once every worker is inside a request, the
-        // next one (a seek) waits. Logged so app.log shows it when the lag hits.
-        if stats.busy_workers.fetch_add(1, Ordering::Relaxed) + 1 == WORKER_THREADS {
-          log::warn!("media server: all {WORKER_THREADS} workers busy (request #{served}, {})", request.url());
-        }
+  // One thread per request, not a fixed pool (FIX-LAGGING): a paused player
+  // stops reading its `bytes=N-` stream and the thread writing it blocks
+  // until the webview closes that socket. With a pool of 4, four paused or
+  // abandoned streams starved every later request (the next seek, the next
+  // play) until the app restarted. A blocked thread now only holds its own
+  // stream, and is freed when the player resumes or drops it.
+  std::thread::spawn(move || {
+    while let Ok(request) = server.recv() {
+      let current_root = root.lock().expect("media server root mutex poisoned").clone();
+      let current_fallback = fallback.lock().expect("media server fallback mutex poisoned").clone();
+      let active = ActiveRequest::start(Arc::clone(&stats), request.url());
+      let spawned = std::thread::Builder::new().name("media-request".into()).spawn(move || {
+        let _active = active;
         handle_request(request, &current_root, current_fallback.as_ref());
-        stats.busy_workers.fetch_sub(1, Ordering::Relaxed);
+      });
+      if let Err(e) = spawned {
+        log::error!("media server: could not start a request thread: {e}");
       }
-    });
-  }
+    }
+  });
 
   (handle, bound_port)
+}
+
+// Counts a request as active for exactly as long as it lives, even if
+// handling it panics.
+struct ActiveRequest(Arc<ServerStats>);
+
+impl ActiveRequest {
+  fn start(stats: Arc<ServerStats>, url: &str) -> Self {
+    let served = stats.requests.fetch_add(1, Ordering::Relaxed) + 1;
+    // Streams that pile up without ever finishing are what caused
+    // FIX-LAGGING; say so in app.log if it ever starts happening again.
+    if stats.active_requests.fetch_add(1, Ordering::Relaxed) + 1 == MANY_ACTIVE_REQUESTS {
+      log::warn!("media server: {MANY_ACTIVE_REQUESTS} requests open at once (request #{served}, {url})");
+    }
+    Self(stats)
+  }
+}
+
+impl Drop for ActiveRequest {
+  fn drop(&mut self) {
+    self.0.active_requests.fetch_sub(1, Ordering::Relaxed);
+  }
 }
 
 fn handle_request(request: Request, root: &Path, fallback: Option<&CloudFallback>) {
@@ -346,24 +370,38 @@ mod tests {
     assert!(fresh_request_ms(port.unwrap(), Duration::from_secs(2)).is_some());
   }
 
-  // FIX-LAGGING root cause (updates/2026-12-22 FIX-LAGGING - OPEN): each
-  // paused/abandoned player stream pins one of the WORKER_THREADS forever,
-  // so after a few pause/seek cycles every new request — the next seek —
-  // waits for a worker that never frees up. Ignored until the fix lands;
-  // run it with `npm run test:rust -- media_server --ignored`.
+  // FIX-LAGGING regression (updates/2026-12-22 FIX-LAGGING - OPEN): with a
+  // fixed pool of 4 workers, the 4th paused player stream starved every
+  // later request — the next seek hung until the app restarted.
   #[test]
-  #[ignore = "reproduces the FIX-LAGGING cause; un-ignore with the fix"]
-  fn stalled_streams_do_not_block_new_requests() {
+  fn paused_streams_do_not_block_new_requests() {
     let (handle, port) = spawn_on(0, temp_root_with_video(64));
     let port = port.unwrap();
     let mut held = Vec::new();
-    for paused in 1..=WORKER_THREADS + 2 {
+    for paused in 1..=12 {
       held.push(open_stalled_stream(port));
-      wait_until(Duration::from_secs(1), || handle.stats.busy_workers.load(Ordering::Relaxed) >= paused.min(WORKER_THREADS));
-      let busy = handle.stats.busy_workers.load(Ordering::Relaxed);
+      wait_until(Duration::from_secs(1), || active(&handle) >= paused);
       let latency = fresh_request_ms(port, Duration::from_secs(2));
-      eprintln!("paused streams={paused} busy workers={busy}/{WORKER_THREADS} fresh request={latency:?} ms");
-      assert!(latency.is_some(), "a new request hung with {paused} paused streams open ({busy} workers busy)");
+      eprintln!("paused streams={paused} active requests={} fresh request={latency:?} ms", active(&handle));
+      assert!(latency.is_some(), "a new request hung with {paused} paused streams open");
     }
+  }
+
+  // Repeated pause/seek must not leave anything behind: once the player
+  // drops its streams, every request thread is gone again.
+  #[test]
+  fn dropped_streams_release_their_requests() {
+    let (handle, port) = spawn_on(0, temp_root_with_video(64));
+    let port = port.unwrap();
+    for _round in 0..3 {
+      let held: Vec<_> = (0..8).map(|_| open_stalled_stream(port)).collect();
+      assert!(wait_until(Duration::from_secs(2), || active(&handle) == 8), "expected 8 open streams, got {}", active(&handle));
+      drop(held);
+      assert!(wait_until(Duration::from_secs(5), || active(&handle) == 0), "{} requests stayed open after their streams closed", active(&handle));
+    }
+  }
+
+  fn active(handle: &MediaServerHandle) -> usize {
+    handle.stats.active_requests.load(Ordering::Relaxed)
   }
 }

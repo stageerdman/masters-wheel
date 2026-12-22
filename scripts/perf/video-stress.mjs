@@ -13,6 +13,8 @@ import { parseArgs } from "node:util";
 import { webkit } from "playwright";
 import { startHarness } from "./harness.mjs";
 import { freshRequestMs, startMediaServer } from "./mediaServer.mjs";
+import { findGrowth } from "./growth.mjs";
+import { processTreeMB } from "./processMemory.mjs";
 
 const LIBRARY = join(homedir(), "Documents", "Master's Wheel");
 const RESULTS_DIR = "updates/2026-12-22 FIX-LAGGING - OPEN";
@@ -80,14 +82,17 @@ async function sample(page, server, videoUrl, cycle, seeks) {
     cycle,
     seekMsAvg: done.length ? Math.round(done.reduce((a, b) => a + b, 0) / done.length) : null,
     seekTimeouts: seeks.length - done.length,
-    busyWorkers: server.stats.busy,
+    activeRequests: server.stats.active,
     serverRequests: server.stats.requests,
     freshRequestMs: await freshRequestMs(videoUrl),
     fps: perf.frames.fps,
     longFrames: perf.frames.longFrames,
-    heapMB: perf.heapMB,
+    serverMB: processTreeMB(server.pid),
+    // Everything this script started except the media server: WebKit's
+    // UI, web content and media processes.
+    browserMB: processTreeMB(process.pid, { skip: [server.pid], includeRoot: false }),
     listeners: perf.listeners,
-    timers: perf.timers,
+    timers: perf.timers.timeouts + perf.timers.intervals,
     videos: perf.videos,
   };
 }
@@ -98,11 +103,12 @@ function printRow(row) {
       `cycle ${String(row.cycle).padStart(4)}`,
       `seek avg ${row.seekMsAvg ?? "-"} ms`,
       `timeouts ${row.seekTimeouts}`,
-      `busy ${row.busyWorkers}/4`,
+      `open requests ${row.activeRequests}`,
       `fresh ${row.freshRequestMs ?? "HUNG"} ms`,
       `fps ${row.fps} (long ${row.longFrames})`,
+      `mem server ${row.serverMB} / browser ${row.browserMB} MB`,
       `listeners ${row.listeners}`,
-      `timers ${row.timers.timeouts}+${row.timers.intervals}`,
+      `timers ${row.timers}`,
       `videos ${row.videos}`,
     ].join(" | ")
   );
@@ -143,8 +149,15 @@ async function main() {
     server.stop();
   }
   const out = join(RESULTS_DIR, `stress-${cycles}cycles-${wins}wins-${pauseMs}msPause.json`);
-  writeFileSync(out, JSON.stringify({ video: basename(hero), cycles, wins, pauseMs, rows }, null, 2) + "\n");
+  const growth = findGrowth(rows);
+  writeFileSync(out, JSON.stringify({ video: basename(hero), cycles, wins, pauseMs, rows, growth }, null, 2) + "\n");
   console.log(`wrote ${out}`);
+  if (growth.length) {
+    for (const g of growth) console.error(`GREW ${g.metric}: ${g.from} -> ${g.to} (limit ${g.limit})`);
+    process.exitCode = 1;
+  } else {
+    console.log("flat: nothing grew over the run");
+  }
 }
 
 main().catch((error) => {
