@@ -22,7 +22,8 @@ const mcpConfig = path.join(os.tmpdir(), `mw-proof-mcp-${process.pid}.json`);
 fs.writeFileSync(mcpConfig, JSON.stringify({
   mcpServers: {
     masters_wheel: {
-      command: binary,
+      // claude runs from tmpdir, so a relative binary would never start.
+      command: path.resolve(binary),
       args: [],
       env: {
         MASTERS_WHEEL_MCP_SERVER: "1",
