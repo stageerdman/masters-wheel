@@ -3,7 +3,7 @@
 // seeks and replays it like a user analysing a call, sampling the perf
 // tracker and the server as it goes.
 //
-//   npm run perf:video-stress -- [--cycles 300] [--wins 0] [--video <hero path>]
+//   npm run perf:video-stress -- [--cycles 300] [--wins 0] [--pause-ms 150] [--video <hero path>]
 //
 // Writes one JSON per run next to the update plan.
 import { readdirSync, writeFileSync } from "node:fs";
@@ -23,6 +23,8 @@ const { values: opts } = parseArgs({
   options: {
     cycles: { type: "string", default: "300" },
     wins: { type: "string", default: "0" },
+    // How long each pause lasts; a user reading the transcript pauses for seconds.
+    "pause-ms": { type: "string", default: "150" },
     video: { type: "string" },
   },
 });
@@ -50,13 +52,13 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // One user gesture: play a moment, pause, jump somewhere else. Returns how
 // long the seek took (ms) or null if it never finished.
-async function pauseSeekReplay(page) {
-  return page.evaluate(async (timeoutMs) => {
+async function pauseSeekReplay(page, pauseMs) {
+  return page.evaluate(async ([timeoutMs, pauseMs]) => {
     const video = document.getElementById("hero");
     await video.play().catch(() => {});
     await new Promise((r) => setTimeout(r, 250));
     video.pause();
-    await new Promise((r) => setTimeout(r, 150));
+    await new Promise((r) => setTimeout(r, pauseMs));
     const start = performance.now();
     const seeked = new Promise((resolve) => {
       const done = () => resolve(Math.round(performance.now() - start));
@@ -68,7 +70,7 @@ async function pauseSeekReplay(page) {
     });
     video.currentTime = Math.random() * (video.duration || 60);
     return seeked;
-  }, SEEK_TIMEOUT_MS);
+  }, [SEEK_TIMEOUT_MS, pauseMs]);
 }
 
 async function sample(page, server, videoUrl, cycle, seeks) {
@@ -109,6 +111,7 @@ function printRow(row) {
 async function main() {
   const cycles = Number(opts.cycles);
   const wins = Number(opts.wins);
+  const pauseMs = Number(opts["pause-ms"]);
   const hero = opts.video ?? findHeroVideo();
   const root = dirname(dirname(hero));
   const server = startMediaServer(root);
@@ -121,12 +124,12 @@ async function main() {
     const page = await browser.newPage();
     await page.goto(harness.url);
     await page.waitForFunction(() => document.getElementById("hero").readyState >= 1, null, { timeout: 30000 });
-    console.log(`video ${basename(dirname(hero))}/${basename(hero)} via ${videoUrl}, ${cycles} cycles, ${wins} clip players`);
+    console.log(`video ${basename(dirname(hero))}/${basename(hero)} via ${videoUrl}, ${cycles} cycles, ${wins} clip players, ${pauseMs} ms pauses`);
     let seeks = [];
     rows.push(await sample(page, server, videoUrl, 0, seeks));
     printRow(rows.at(-1));
     for (let cycle = 1; cycle <= cycles; cycle++) {
-      seeks.push(await pauseSeekReplay(page));
+      seeks.push(await pauseSeekReplay(page, pauseMs));
       if (cycle % SAMPLE_EVERY === 0) {
         await sleep(300); // let the server's 200 ms stats line catch up
         rows.push(await sample(page, server, videoUrl, cycle, seeks));
@@ -139,8 +142,8 @@ async function main() {
     harness.stop();
     server.stop();
   }
-  const out = join(RESULTS_DIR, `stress-${cycles}cycles-${wins}wins.json`);
-  writeFileSync(out, JSON.stringify({ video: basename(hero), cycles, wins, rows }, null, 2) + "\n");
+  const out = join(RESULTS_DIR, `stress-${cycles}cycles-${wins}wins-${pauseMs}msPause.json`);
+  writeFileSync(out, JSON.stringify({ video: basename(hero), cycles, wins, pauseMs, rows }, null, 2) + "\n");
   console.log(`wrote ${out}`);
 }
 

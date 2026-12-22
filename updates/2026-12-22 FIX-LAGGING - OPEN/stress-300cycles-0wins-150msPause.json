@@ -1,0 +1,534 @@
+{
+  "video": "hero.mp4",
+  "cycles": 300,
+  "wins": 0,
+  "rows": [
+    {
+      "cycle": 0,
+      "seekMsAvg": null,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 2,
+      "freshRequestMs": 8,
+      "fps": 47,
+      "longFrames": 1,
+      "heapMB": null,
+      "listeners": 13,
+      "timers": {
+        "timeouts": 0,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 10,
+      "seekMsAvg": 60,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 24,
+      "freshRequestMs": 5,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 20,
+      "seekMsAvg": 73,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 44,
+      "freshRequestMs": 5,
+      "fps": 59,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 30,
+      "seekMsAvg": 59,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 62,
+      "freshRequestMs": 4,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 40,
+      "seekMsAvg": 79,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 84,
+      "freshRequestMs": 4,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 50,
+      "seekMsAvg": 80,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 105,
+      "freshRequestMs": 3,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 60,
+      "seekMsAvg": 73,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 127,
+      "freshRequestMs": 3,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 70,
+      "seekMsAvg": 55,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 147,
+      "freshRequestMs": 4,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 80,
+      "seekMsAvg": 81,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 169,
+      "freshRequestMs": 4,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 90,
+      "seekMsAvg": 62,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 189,
+      "freshRequestMs": 4,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 100,
+      "seekMsAvg": 71,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 204,
+      "freshRequestMs": 2,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 110,
+      "seekMsAvg": 65,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 226,
+      "freshRequestMs": 2,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 120,
+      "seekMsAvg": 48,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 246,
+      "freshRequestMs": 3,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 130,
+      "seekMsAvg": 80,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 264,
+      "freshRequestMs": 3,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 140,
+      "seekMsAvg": 65,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 285,
+      "freshRequestMs": 1,
+      "fps": 59,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 150,
+      "seekMsAvg": 69,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 306,
+      "freshRequestMs": 2,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 160,
+      "seekMsAvg": 60,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 330,
+      "freshRequestMs": 2,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 170,
+      "seekMsAvg": 59,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 348,
+      "freshRequestMs": 3,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 180,
+      "seekMsAvg": 44,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 368,
+      "freshRequestMs": 4,
+      "fps": 59,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 190,
+      "seekMsAvg": 51,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 385,
+      "freshRequestMs": 2,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 200,
+      "seekMsAvg": 62,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 407,
+      "freshRequestMs": 2,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 210,
+      "seekMsAvg": 70,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 426,
+      "freshRequestMs": 4,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 220,
+      "seekMsAvg": 52,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 448,
+      "freshRequestMs": 2,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 230,
+      "seekMsAvg": 54,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 468,
+      "freshRequestMs": 6,
+      "fps": 59,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 240,
+      "seekMsAvg": 47,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 494,
+      "freshRequestMs": 3,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 250,
+      "seekMsAvg": 71,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 514,
+      "freshRequestMs": 3,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 260,
+      "seekMsAvg": 60,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 532,
+      "freshRequestMs": 3,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 270,
+      "seekMsAvg": 67,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 553,
+      "freshRequestMs": 4,
+      "fps": 59,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 280,
+      "seekMsAvg": 65,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 576,
+      "freshRequestMs": 3,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 290,
+      "seekMsAvg": 58,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 598,
+      "freshRequestMs": 3,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    },
+    {
+      "cycle": 300,
+      "seekMsAvg": 74,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 619,
+      "freshRequestMs": 3,
+      "fps": 59,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 23,
+      "timers": {
+        "timeouts": 10,
+        "intervals": 0
+      },
+      "videos": 1
+    }
+  ]
+}

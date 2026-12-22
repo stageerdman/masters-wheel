@@ -97,8 +97,12 @@ pub fn spawn_on(port: u16, initial_root: PathBuf) -> (MediaServerHandle, Option<
       while let Ok(request) = server.recv() {
         let current_root = root.lock().expect("media server root mutex poisoned").clone();
         let current_fallback = fallback.lock().expect("media server fallback mutex poisoned").clone();
-        stats.requests.fetch_add(1, Ordering::Relaxed);
-        stats.busy_workers.fetch_add(1, Ordering::Relaxed);
+        let served = stats.requests.fetch_add(1, Ordering::Relaxed) + 1;
+        // The FIX-LAGGING suspect: once every worker is inside a request, the
+        // next one (a seek) waits. Logged so app.log shows it when the lag hits.
+        if stats.busy_workers.fetch_add(1, Ordering::Relaxed) + 1 == WORKER_THREADS {
+          log::warn!("media server: all {WORKER_THREADS} workers busy (request #{served}, {})", request.url());
+        }
         handle_request(request, &current_root, current_fallback.as_ref());
         stats.busy_workers.fetch_sub(1, Ordering::Relaxed);
       }

@@ -1,0 +1,93 @@
+{
+  "video": "hero.mp4",
+  "cycles": 40,
+  "wins": 4,
+  "pauseMs": 4000,
+  "rows": [
+    {
+      "cycle": 0,
+      "seekMsAvg": null,
+      "seekTimeouts": 0,
+      "busyWorkers": 3,
+      "serverRequests": 12,
+      "freshRequestMs": 9,
+      "fps": 56,
+      "longFrames": 1,
+      "heapMB": null,
+      "listeners": 13,
+      "timers": {
+        "timeouts": 0,
+        "intervals": 0
+      },
+      "videos": 5
+    },
+    {
+      "cycle": 10,
+      "seekMsAvg": 62,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 36,
+      "freshRequestMs": 4,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 15,
+      "timers": {
+        "timeouts": 2,
+        "intervals": 0
+      },
+      "videos": 5
+    },
+    {
+      "cycle": 20,
+      "seekMsAvg": 72,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 56,
+      "freshRequestMs": 4,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 15,
+      "timers": {
+        "timeouts": 2,
+        "intervals": 0
+      },
+      "videos": 5
+    },
+    {
+      "cycle": 30,
+      "seekMsAvg": 66,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 81,
+      "freshRequestMs": 3,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 15,
+      "timers": {
+        "timeouts": 2,
+        "intervals": 0
+      },
+      "videos": 5
+    },
+    {
+      "cycle": 40,
+      "seekMsAvg": 54,
+      "seekTimeouts": 0,
+      "busyWorkers": 0,
+      "serverRequests": 105,
+      "freshRequestMs": 5,
+      "fps": 60,
+      "longFrames": 0,
+      "heapMB": null,
+      "listeners": 15,
+      "timers": {
+        "timeouts": 2,
+        "intervals": 0
+      },
+      "videos": 5
+    }
+  ]
+}
