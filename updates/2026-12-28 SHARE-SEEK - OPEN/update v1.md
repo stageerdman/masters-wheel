@@ -97,7 +97,17 @@ jumps work on the new deploy (the runs above are those links). One run
 right after the deploy timed out waiting for the page's video element
 while the new version was spreading. It didn't happen again in 8 later runs.
 
+### User report — 2026-12-29: 30 s, then 20–40 s per jump on UU4g
+Re-measured the same pattern (`spike/seek-again.mjs`: a line near the start,
+then jumps to 50 %, 80 %, 30 %) on this Mac, WebKit: 4.9, 3.9, 5.6, 1.7 s.
+The server side behaves. The video is the weight: 2.11 GB for 27.7 min is
+about 10 Mbit/s. Each jump must buffer a few seconds of it before playing,
+so on a connection near or below ~10 Mbit/s a jump takes tens of seconds,
+and playback keeps stalling. Range serving can't fix that. A lighter
+streaming copy for the share (e.g. 1080p at ~2–3 Mbit/s) can.
+
 ### Next
+- Lighter streaming copy for shared videos (the cause of the user's 30 s).
 - To reach 1–2 s: keep the bytes in Cloudflare R2 (see `wiki.md` "Next").
 - If idle-then-jump still feels slow: keep the Badger token and resolved
   URL in Cloudflare's cache so a fresh Worker instance doesn't pay ~1.5 s
