@@ -41,6 +41,10 @@ if (mode === 'probe') {
     console.log(JSON.stringify(results.at(-1)));
   }
   writeFileSync(join(media, 'results.json'), JSON.stringify(results, null, 2));
+} else if (mode === 'remux') {
+  // The original as the share Worker serves it: same bytes, index first.
+  const r = run(['-y', '-i', original, '-c', 'copy', '-movflags', '+faststart', join(media, 'original-fs.mp4')]);
+  console.log(r.status === 0 ? 'ok' : r.stderr.slice(-800));
 } else if (mode === 'frames') {
   // Timestamps chosen to land on screen-share text; pass more as args.
   const times = process.argv.slice(3).length ? process.argv.slice(3) : ['300', '900'];
