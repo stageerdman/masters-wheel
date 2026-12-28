@@ -319,6 +319,7 @@ mod tests {
     use std::sync::atomic::AtomicUsize;
 
     use super::*;
+    use crate::storage::fake_encoder::FakeEncoder;
     use crate::storage::model::Mode;
     use crate::storage::testdir::TestDir;
 
@@ -330,7 +331,8 @@ mod tests {
             counter.fetch_add(1, Ordering::SeqCst);
         });
         let root = dir.path().to_path_buf();
-        let service = StorageService::new(Ledger::default(), root.join("videos.json"), root.clone(), root.join("chunks"), changed);
+        let context = Context::new(root.clone(), &root, Box::new(FakeEncoder::default()));
+        let service = StorageService::new(Ledger::default(), root.join("videos.json"), context, changed);
         (service, heard)
     }
 

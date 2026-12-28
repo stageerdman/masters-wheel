@@ -5,6 +5,7 @@
 use super::cloud::CloudError;
 use super::engine::Engine;
 use super::fake_cloud::FakeCloud;
+use super::fake_encoder::FakeEncoder;
 use super::ledger::Ledger;
 use super::model::{Mode, Problem, SMART_WINDOW_SECONDS, WEBLOC_NAME};
 use super::policy::Step;
@@ -19,11 +20,14 @@ const ROOMY: Option<DiskSpace> = Some(DiskSpace { free: 900_000_000_000, total: 
 const FULL_DISK: Option<DiskSpace> = Some(DiskSpace { free: 1_000, total: 1_000_000_000_000 });
 const KEY: &str = "s1/r1";
 const BYTES: &str = "0123456789abcdefghij";
+// What FakeEncoder::Half makes of BYTES: the copy that goes to OneDrive.
+const LIGHT: &str = "0123456789";
 
 struct World {
     dir: TestDir,
     cloud: FakeCloud,
     engine: Engine,
+    encoder: FakeEncoder,
 }
 
 impl World {
@@ -31,10 +35,10 @@ impl World {
         let dir = TestDir::new("engine");
         dir.write("spaces.json", r#"{"spaces":[{"id":"s1","folderName":"Acme"}]}"#);
         dir.write("Acme/records/r1/hero.mp4", BYTES);
-        let mut engine = Engine::new(Ledger::default(), dir.path().into());
+        let mut engine = Engine::new(Ledger::default(), dir.path().into(), dir.path().join(".streams"));
         engine.set_mode(mode);
         engine.set_account(Some("me@example.com".into()));
-        let mut world = Self { dir, cloud: FakeCloud::default(), engine };
+        let mut world = Self { dir, cloud: FakeCloud::default(), engine, encoder: FakeEncoder::Half };
         world.rescan();
         world.engine.ledger.videos.get_mut(KEY).unwrap().added_at = T0;
         world
@@ -46,13 +50,19 @@ impl World {
     }
 
     fn context(&self) -> Context {
-        Context { wheel_root: self.dir.path().into(), scratch: self.dir.path().join(".scratch"), chunk_size: 6 }
+        Context {
+            wheel_root: self.dir.path().into(),
+            scratch: self.dir.path().join(".scratch"),
+            streams: self.dir.path().join(".streams"),
+            chunk_size: 6,
+            encoder: Box::new(self.encoder),
+        }
     }
 
     // Runs one job; returns its step, or None when there's nothing to do.
     fn step(&mut self, now: u64, disk: Option<DiskSpace>) -> Option<Step> {
         let job = self.engine.take_job(now, disk)?;
-        let outcome = perform(&job, &self.cloud, &self.context());
+        let outcome = perform(&job, &self.cloud, &self.context(), &|_| {});
         self.engine.finish(&job, outcome, now, disk);
         Some(job.step)
     }
@@ -87,8 +97,9 @@ impl World {
 fn backup_uploads_in_chunks_and_keeps_both_copies() {
     let mut w = World::new(Mode::Backup);
     let steps = w.settle(T0 + 30 * DAY, ROOMY);
-    assert_eq!(steps.iter().filter(|s| **s == Step::Upload).count(), 1 + 4); // session + 20 bytes / 6
-    assert_eq!(w.cloud_bytes(), BYTES.as_bytes());
+    assert_eq!(steps[0], Step::Encode);
+    assert_eq!(steps.iter().filter(|s| **s == Step::Upload).count(), 1 + 2); // session + 10 light bytes / 6
+    assert_eq!(w.cloud_bytes(), LIGHT.as_bytes());
     assert!(w.local_exists() && w.video().on_mac && !w.webloc_exists());
 }
 
@@ -129,7 +140,7 @@ fn smart_keeps_fourteen_days_then_brings_it_home_when_watched() {
     w.engine.video_opened(KEY, later + DAY, ROOMY);
     assert_eq!(w.settle(later + DAY, ROOMY), vec![Step::Download]);
     assert!(w.local_exists() && !w.webloc_exists());
-    assert_eq!(std::fs::read(w.dir.path().join("Acme/records/r1/hero.mp4")).unwrap(), BYTES.as_bytes());
+    assert_eq!(std::fs::read(w.dir.path().join("Acme/records/r1/hero.mp4")).unwrap(), LIGHT.as_bytes(), "the lighter copy came home");
 
     w.engine.unpin(KEY);
     assert!(w.settle(later + 14 * DAY, ROOMY).is_empty(), "watched 13 days ago: stays");
@@ -144,7 +155,7 @@ fn a_claimed_video_is_left_alone_until_its_job_finishes() {
     let job = w.engine.take_job(T0, ROOMY).expect("an upload to do");
     assert!(!w.engine.claim(KEY), "the worker's job holds it");
     assert!(w.engine.plan(T0, ROOMY).is_none());
-    let outcome = perform(&job, &w.cloud, &w.context());
+    let outcome = perform(&job, &w.cloud, &w.context(), &|_| {});
     w.engine.finish(&job, outcome, T0, ROOMY);
     assert!(w.engine.claim(KEY), "finish released it");
     assert!(w.engine.plan(T0, ROOMY).is_none());
@@ -197,6 +208,7 @@ fn switching_always_in_cloud_to_smart_brings_back_only_recent_videos() {
 #[test]
 fn switching_modes_mid_upload_never_drops_the_unconfirmed_copy() {
     let mut w = World::new(Mode::Backup);
+    assert_eq!(w.step(T0, ROOMY), Some(Step::Encode));
     w.step(T0, ROOMY);
     w.step(T0, ROOMY);
     assert_eq!(w.video().upload.as_ref().unwrap().next_offset, 6);
@@ -206,7 +218,7 @@ fn switching_modes_mid_upload_never_drops_the_unconfirmed_copy() {
     let steps = w.settle(T0 + 20 * DAY, ROOMY);
     assert_eq!(steps.last(), Some(&Step::Offload));
     assert_eq!(w.cloud.sessions_started(), 1, "the upload carried on rather than restarting");
-    assert_eq!(w.cloud.bytes(&w.video().receipt.as_ref().unwrap().item_id).unwrap(), BYTES.as_bytes());
+    assert_eq!(w.cloud.bytes(&w.video().receipt.as_ref().unwrap().item_id).unwrap(), LIGHT.as_bytes());
 }
 
 #[test]
@@ -283,12 +295,12 @@ fn uploads_resume_after_a_restart() {
     let path = w.dir.path().join("onedrive/videos.json");
     w.engine.ledger.save(&path).unwrap();
 
-    let mut engine = Engine::new(Ledger::load(&path).unwrap(), w.dir.path().into());
+    let mut engine = Engine::new(Ledger::load(&path).unwrap(), w.dir.path().into(), w.dir.path().join(".streams"));
     engine.set_account(Some("me@example.com".into()));
     w.engine = engine;
     w.settle(T0, ROOMY);
     assert_eq!(w.cloud.sessions_started(), 1);
-    assert_eq!(w.cloud_bytes(), BYTES.as_bytes());
+    assert_eq!(w.cloud_bytes(), LIGHT.as_bytes());
 }
 
 // Regression: an upload stopped mid-way for days, its session expired, and
@@ -303,7 +315,7 @@ fn an_expired_upload_session_starts_over_and_stays_signed_in() {
         w.settle(T0 + 30 * DAY, ROOMY);
         assert!(w.engine.health.signed_in, "{mode:?}: still signed in");
         assert_eq!(w.cloud.sessions_started(), 2, "{mode:?}: a new session replaced the dead one");
-        assert_eq!(w.cloud_bytes(), BYTES.as_bytes(), "{mode:?}");
+        assert_eq!(w.cloud_bytes(), LIGHT.as_bytes(), "{mode:?}");
     }
 }
 
@@ -311,6 +323,7 @@ fn an_expired_upload_session_starts_over_and_stays_signed_in() {
 fn signed_out_or_full_videos_wait_on_this_mac() {
     let mut w = World::new(Mode::AlwaysInCloud);
     w.cloud.fail_with(Some(CloudError::Full));
+    assert_eq!(w.step(T0, ROOMY), Some(Step::Encode), "encoding needs no OneDrive");
     w.step(T0, ROOMY);
     assert!(w.engine.plan(T0, ROOMY).is_none());
     w.cloud.fail_with(Some(CloudError::SignedOut));
@@ -343,6 +356,8 @@ fn removing_a_video_deletes_it_in_onedrive() {
 #[test]
 fn an_unreadable_file_waits_for_try_again() {
     let mut w = World::new(Mode::Backup);
+    w.encoder = FakeEncoder::Fails;
+    w.step(T0, ROOMY);
     w.step(T0, ROOMY);
     std::fs::write(w.dir.path().join("Acme/records/r1/hero.mp4"), "short").unwrap();
     w.step(T0, ROOMY);

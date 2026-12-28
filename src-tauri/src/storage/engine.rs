@@ -375,7 +375,7 @@ fn apply(video: &mut Video, planned: &Video, outcome: Outcome, dirs: &Dirs) {
         // The lighter copy went missing (not the video itself): make it again.
         Outcome::Unreadable(_) if video.stream.as_ref().is_some_and(|s| !s.original) => {
             video.upload = None;
-            video.stream = None;
+            discard_stream(video, dirs.streams);
         }
         Outcome::Unreadable(_) => {
             video.upload = None;

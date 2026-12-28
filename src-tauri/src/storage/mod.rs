@@ -38,6 +38,8 @@ mod engine_tests;
 #[cfg(test)]
 mod fake_cloud;
 #[cfg(test)]
+mod fake_encoder;
+#[cfg(test)]
 pub mod testdir;
 
 pub use model::video_key;

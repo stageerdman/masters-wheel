@@ -129,7 +129,7 @@ fn download(service: &StorageService, cloud: &dyn Cloud, key: &str, path: &Path)
         return if path.exists() { Ok(()) } else { Err(FetchError::NotInCloud) };
     };
     let job = Job { key: key.to_string(), step: Step::Download, video };
-    let outcome = perform(&job, cloud, service.context());
+    let outcome = perform(&job, cloud, service.context(), &|_| {});
     let failure = match &outcome {
         Outcome::Failed(error) => Some(error.clone()),
         _ => None,
@@ -193,6 +193,8 @@ mod tests {
 
     use super::*;
     use crate::storage::fake_cloud::FakeCloud;
+    use crate::storage::fake_encoder::FakeEncoder;
+    use crate::storage::work::Context;
     use crate::storage::ledger::Ledger;
     use crate::storage::model::{Mode, Receipt, Video};
     use crate::storage::testdir::TestDir;
@@ -211,8 +213,8 @@ mod tests {
         fn new(label: &str) -> Self {
             let dir = TestDir::new(label);
             let root = dir.path().to_path_buf();
-            let service =
-                StorageService::new(Ledger::default(), root.join("videos.json"), root.clone(), root.join("chunks"), Box::new(|| {}));
+            let context = Context::new(root.clone(), &root, Box::new(FakeEncoder::default()));
+            let service = StorageService::new(Ledger::default(), root.join("videos.json"), context, Box::new(|| {}));
             let cloud = FakeCloud::default();
             let item_id = cloud.put("Acme/hero.mp4", BYTES);
             std::fs::create_dir_all(root.join("Acme/records/r1")).unwrap();
@@ -227,9 +229,16 @@ mod tests {
                 on_mac: false,
                 upload: None,
                 awaiting_check: None,
-                receipt: Some(Receipt { item_id, size: BYTES.len() as u64, web_url: "https://onedrive/item".into() }),
+                receipt: Some(Receipt {
+                    item_id,
+                    size: BYTES.len() as u64,
+                    web_url: "https://onedrive/item".into(),
+                    source_size: Some(BYTES.len() as u64),
+                }),
                 problem: None,
                 removed: false,
+                stream: None,
+                convert: false,
             };
             service.update(|engine| {
                 engine.set_account(Some("me@example.com".into()));
