@@ -356,15 +356,6 @@ fn curl_error_line(stderr: &str) -> Option<String> {
         .map(|line| line.trim().to_string())
 }
 
-fn audio_duration_seconds(path: &Path) -> Option<f64> {
-    let output = Command::new(resolve_binary("ffprobe"))
-        .args(["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1"])
-        .arg(path)
-        .output()
-        .ok()?;
-    String::from_utf8_lossy(&output.stdout).trim().parse::<f64>().ok()
-}
-
 // Generous ceiling for one whole upload + transcription request: a fixed
 // 10 minutes plus the audio's own length (Scribe runs far faster than real
 // time, so a request still going past that has hung, not just slow).
@@ -393,7 +384,7 @@ fn transcribe_mp3_with_elevenlabs(
     control: &JobControl,
     progress: &ProgressReporter,
 ) -> Result<serde_json::Value, String> {
-    let timeout = request_timeout_seconds(audio_duration_seconds(mp3_path));
+    let timeout = request_timeout_seconds(crate::util::media_duration_seconds(mp3_path));
     let file_arg = format!("file=@{}", mp3_path.to_string_lossy());
     let timeout_arg = timeout.to_string();
     let mut command = Command::new("curl");

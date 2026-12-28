@@ -8,6 +8,7 @@
 //   layout.rs  - where a video goes in OneDrive
 //   room.rs    - free-space guard for downloads
 //   cloud.rs   - the OneDrive calls the engine needs (trait + Graph)
+//   encode.rs  - makes the lighter streaming copy that goes to OneDrive
 //   work.rs    - carries out one step (upload a chunk, check, download...)
 //   engine.rs  - state, planning, and applying each step's outcome
 //   local.rs   - file operations on this Mac (webloc, chunks)
@@ -18,6 +19,7 @@
 
 pub mod cloud;
 pub mod commands;
+mod encode;
 mod engine;
 mod fetch;
 mod layout;

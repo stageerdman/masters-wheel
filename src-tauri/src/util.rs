@@ -18,6 +18,17 @@ pub fn resolve_binary(name: &str) -> String {
     name.to_string()
 }
 
+// A media file's length in seconds, via ffprobe. Shared by transcribe.rs
+// (request timeout) and storage/encode.rs (encode progress).
+pub fn media_duration_seconds(path: &Path) -> Option<f64> {
+    let output = std::process::Command::new(resolve_binary("ffprobe"))
+        .args(["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1"])
+        .arg(path)
+        .output()
+        .ok()?;
+    String::from_utf8_lossy(&output.stdout).trim().parse::<f64>().ok()
+}
+
 // Write-then-rename, so a crash never leaves half a file. Shared by the
 // storage and sharing ledgers.
 pub fn save_json_atomic<T: serde::Serialize>(value: &T, path: &Path) -> Result<(), String> {
