@@ -78,6 +78,8 @@ fn new_video(f: &Found) -> Video {
         receipt: None,
         problem: None,
         removed: false,
+        stream: None,
+        convert: false,
     }
 }
 
@@ -92,6 +94,8 @@ fn refresh(video: &mut Video, f: &Found) {
         video.awaiting_check = None;
         video.receipt = None;
         video.problem = None;
+        // Its lighter copy is of the old file; the next one overwrites it.
+        video.stream = None;
     } else if video.problem == Some(super::model::Problem::Missing) {
         video.problem = None;
     }
@@ -115,7 +119,7 @@ mod tests {
     }
 
     fn receipt(size: u64) -> Receipt {
-        Receipt { item_id: "i".into(), size, web_url: "https://x".into() }
+        Receipt { item_id: "i".into(), size, web_url: "https://x".into(), source_size: Some(size) }
     }
 
     #[test]

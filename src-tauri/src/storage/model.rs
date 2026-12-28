@@ -26,6 +26,21 @@ pub struct Receipt {
     pub item_id: String,
     pub size: u64,
     pub web_url: String,
+    // Size of the video on this Mac that OneDrive's copy was made from.
+    // None: an original uploaded before lighter copies existed.
+    #[serde(default)]
+    pub source_size: Option<u64>,
+}
+
+// The lighter streaming copy made from the video on this Mac; this is what
+// goes to OneDrive. `original`: encoding didn't help (or failed), so the
+// original itself goes up.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamCopy {
+    pub size: u64,
+    pub source_size: u64,
+    pub original: bool,
 }
 
 // A half-done resumable upload. The URL is Microsoft's pre-authenticated
@@ -67,6 +82,12 @@ pub struct Video {
     pub problem: Option<Problem>,
     // Removed in the app; the OneDrive copy still has to be deleted.
     pub removed: bool,
+    #[serde(default)]
+    pub stream: Option<StreamCopy>,
+    // Shared while OneDrive still holds an old original: bring it home
+    // for a moment so a lighter copy can replace it.
+    #[serde(default)]
+    pub convert: bool,
 }
 
 pub const WEBLOC_NAME: &str = "Video is in OneDrive.webloc";
@@ -97,6 +118,33 @@ impl Video {
 
     pub fn is_safe(&self) -> bool {
         self.receipt.is_some()
+    }
+
+    // OneDrive holds the lighter copy of exactly the video on this Mac.
+    pub fn has_current_cloud_copy(&self) -> bool {
+        self.receipt.as_ref().is_some_and(|r| r.source_size == Some(self.size))
+    }
+
+    pub fn stream_ready(&self) -> bool {
+        self.stream.as_ref().is_some_and(|s| s.source_size == self.size)
+    }
+
+    // What goes to OneDrive: the lighter copy once it exists.
+    pub fn upload_size(&self) -> u64 {
+        self.stream.as_ref().map_or(self.size, |s| s.size)
+    }
+
+    // Where the lighter copy waits for its upload.
+    pub fn stream_path(&self, streams_dir: &Path) -> PathBuf {
+        streams_dir.join(format!("{}-{}.mp4", self.space_id, self.record_id))
+    }
+
+    // The file that goes up: the lighter copy, or the original.
+    pub fn upload_source(&self, wheel_root: &Path, streams_dir: &Path) -> PathBuf {
+        match &self.stream {
+            Some(s) if !s.original => self.stream_path(streams_dir),
+            _ => self.local_path(wheel_root),
+        }
     }
 }
 

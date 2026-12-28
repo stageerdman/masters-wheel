@@ -17,7 +17,8 @@ use super::engine::Engine;
 use super::ledger::Ledger;
 use super::room::{DiskSpace, disk_space};
 use super::scan::{Found, scan};
-use super::work::{CHUNK_SIZE, Context, Job, Outcome, perform};
+use super::encode::FfmpegEncoder;
+use super::work::{Context, Job, Outcome, perform};
 
 const IDLE_WAIT: Duration = Duration::from_secs(60);
 const SCAN_EVERY: Duration = Duration::from_secs(20);
@@ -63,14 +64,14 @@ impl StorageService {
             log::warn!(target: "storage", "[start] {e}; starting with an empty ledger");
             Ledger::default()
         });
-        let scratch = data_dir.join("onedrive").join("chunks");
+        let context = Context::new(wheel_root, &data_dir.join("onedrive"), Box::new(FfmpegEncoder));
         let emitter = app.clone();
         let changed = move || {
             if let Err(e) = emitter.emit(CHANGED_EVENT, ()) {
                 log::warn!(target: "storage", "[changed] {e}");
             }
         };
-        let service = Self::new(ledger, ledger_path, wheel_root, scratch, Box::new(changed));
+        let service = Self::new(ledger, ledger_path, context, Box::new(changed));
         let worker = service.clone();
         std::thread::Builder::new()
             .name("storage".into())
@@ -79,10 +80,10 @@ impl StorageService {
         service
     }
 
-    pub(super) fn new(ledger: Ledger, ledger_path: PathBuf, wheel_root: PathBuf, scratch: PathBuf, changed: Box<dyn Fn() + Send + Sync>) -> Self {
-        let context = Context { wheel_root: wheel_root.clone(), scratch, chunk_size: CHUNK_SIZE };
+    pub(super) fn new(ledger: Ledger, ledger_path: PathBuf, context: Context, changed: Box<dyn Fn() + Send + Sync>) -> Self {
+        let engine = Engine::new(ledger, context.wheel_root.clone(), context.streams.clone());
         Self(Arc::new(Shared {
-            engine: Mutex::new(Engine::new(ledger, wheel_root)),
+            engine: Mutex::new(engine),
             poked: Mutex::new(false),
             wake: Condvar::new(),
             recheck: AtomicBool::new(true),
@@ -162,7 +163,7 @@ impl StorageService {
         self.read(|e| {
             let video = e.ledger.videos.get(key).filter(|v| !v.removed)?;
             let space_dir = e.wheel_root().join(&video.space_folder);
-            let percent = |offset: u64| (offset.saturating_mul(100) / video.size.max(1)).min(99) as u8;
+            let percent = |offset: u64| (offset.saturating_mul(100) / video.upload_size().max(1)).min(99) as u8;
             Some(VideoFacts {
                 record_dir: video.record_dir(e.wheel_root()),
                 space_dir,
@@ -224,9 +225,15 @@ impl StorageService {
                 self.idle();
                 continue;
             };
-            let outcome = perform(&job, &cloud, &self.0.context);
+            let outcome = perform(&job, &cloud, &self.0.context, &|percent| self.encoding(&job.key, percent));
             self.finish_job(&job, outcome);
         }
+    }
+
+    // Progress of a lighter copy being made, shown in the upload status.
+    fn encoding(&self, key: &str, percent: u8) {
+        self.engine().set_encoding(key, percent);
+        (self.0.changed)();
     }
 
     // Disk space is read before the engine lock: `disk()` takes that same

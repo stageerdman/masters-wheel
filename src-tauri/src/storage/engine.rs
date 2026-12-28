@@ -47,6 +47,8 @@ pub struct Engine {
     pub ledger: Ledger,
     pub health: Health,
     wheel_root: PathBuf,
+    // Where lighter copies wait for their upload (work.rs Context).
+    streams: PathBuf,
     // Videos playing or being transcribed (rule 3), with a use count.
     pins: HashMap<String, u32>,
     backoff: HashMap<String, Backoff>,
@@ -54,18 +56,31 @@ pub struct Engine {
     // download someone is waiting on. plan() leaves them alone; finish()
     // releases them.
     claimed: HashSet<String>,
+    // How far the lighter copy being made is, 0–100.
+    encoding: HashMap<String, u8>,
 }
 
 impl Engine {
-    pub fn new(ledger: Ledger, wheel_root: PathBuf) -> Self {
+    pub fn new(ledger: Ledger, wheel_root: PathBuf, streams: PathBuf) -> Self {
         Self {
             ledger,
             health: Health::default(),
             wheel_root,
+            streams,
             pins: HashMap::new(),
             backoff: HashMap::new(),
             claimed: HashSet::new(),
+            encoding: HashMap::new(),
         }
+    }
+
+    pub fn set_encoding(&mut self, key: &str, percent: u8) {
+        self.encoding.insert(key.to_string(), percent);
+    }
+
+    // Some(percent) while a lighter copy of this video is being made.
+    pub fn encoding(&self, key: &str) -> Option<u8> {
+        self.encoding.get(key).copied()
     }
 
     // False when another job already runs on this video.
@@ -183,6 +198,7 @@ impl Engine {
 
     pub fn video_removed(&mut self, key: &str) {
         let Some(video) = self.ledger.videos.get_mut(key) else { return };
+        discard_stream(video, &self.streams);
         if video.receipt.is_none() && video.awaiting_check.is_none() {
             // Nothing in OneDrive to clean up.
             self.ledger.videos.remove(key);
@@ -249,6 +265,7 @@ impl Engine {
     pub fn finish(&mut self, job: &Job, outcome: Outcome, now: u64, disk: Option<DiskSpace>) {
         log::info!(target: "storage", "[{}] {:?} -> {}", job.key, job.step, describe(&outcome));
         self.release(&job.key);
+        self.encoding.remove(&job.key);
         if let Outcome::Failed(error) = outcome {
             return self.failed(&job.key, error, now);
         }
@@ -256,9 +273,9 @@ impl Engine {
         if job.step == Step::Offload && outcome == Outcome::OffloadReady {
             return self.offload(&job.key, now, disk);
         }
-        let wheel_root = self.wheel_root.clone();
+        let dirs = Dirs { wheel_root: &self.wheel_root, streams: &self.streams };
         let Some(video) = self.ledger.videos.get_mut(&job.key) else { return };
-        apply(video, &job.video, outcome, &wheel_root);
+        apply(video, &job.video, outcome, &dirs);
         if video.removed && video.receipt.is_none() && video.awaiting_check.is_none() {
             self.ledger.videos.remove(&job.key);
         }
@@ -300,7 +317,7 @@ impl Engine {
         let Some(video) = self.ledger.videos.get(key) else { return };
         let still = next_step(video, &self.conditions(video, now, disk)) == Step::Offload;
         let local = video.local_path(&self.wheel_root);
-        let matches = video.receipt.as_ref().is_some_and(|r| local::file_size(&local) == Some(r.size));
+        let matches = video.has_current_cloud_copy() && local::file_size(&local) == Some(video.size);
         if !still || !matches {
             return;
         }
@@ -316,14 +333,24 @@ impl Engine {
     }
 }
 
-fn apply(video: &mut Video, planned: &Video, outcome: Outcome, wheel_root: &Path) {
+struct Dirs<'a> {
+    wheel_root: &'a Path,
+    streams: &'a Path,
+}
+
+fn apply(video: &mut Video, planned: &Video, outcome: Outcome, dirs: &Dirs) {
     let same_session = video.upload.as_ref().map(|s| &s.url) == planned.upload.as_ref().map(|s| &s.url);
+    // The upload is still of the copy (and the version) it was planned for.
+    let same_copy = video.size == planned.size && video.stream == planned.stream;
     match outcome {
-        Outcome::SessionStarted(url) if video.upload.is_none() && video.size == planned.size => {
+        Outcome::Encoded(stream) if video.size == planned.size && video.upload.is_none() => {
+            video.stream = Some(stream);
+        }
+        Outcome::SessionStarted(url) if video.upload.is_none() && same_copy => {
             video.upload = Some(UploadSession { url, next_offset: 0 });
         }
         Outcome::Sent { url, next } if same_session => video.upload = Some(UploadSession { url, next_offset: next }),
-        Outcome::Uploaded(item) if same_session && video.size == planned.size => {
+        Outcome::Uploaded(item) if same_session && same_copy => {
             video.upload = None;
             video.awaiting_check = Some(item.id);
         }
@@ -332,21 +359,35 @@ fn apply(video: &mut Video, planned: &Video, outcome: Outcome, wheel_root: &Path
             video.awaiting_check = None;
             video.receipt = Some(receipt);
             video.problem = None;
+            video.convert = false;
+            discard_stream(video, dirs.streams);
         }
         Outcome::CheckFailed => {
             video.awaiting_check = None;
             video.receipt = None;
         }
-        Outcome::Downloaded => bring_home(video, wheel_root),
+        Outcome::Downloaded => bring_home(video, dirs.wheel_root),
         Outcome::Deleted => {
             video.receipt = None;
             video.awaiting_check = None;
+            discard_stream(video, dirs.streams);
+        }
+        // The lighter copy went missing (not the video itself): make it again.
+        Outcome::Unreadable(_) if video.stream.as_ref().is_some_and(|s| !s.original) => {
+            video.upload = None;
+            video.stream = None;
         }
         Outcome::Unreadable(_) => {
             video.upload = None;
             video.problem = Some(Problem::Unreadable);
         }
         _ => {}
+    }
+}
+
+fn discard_stream(video: &mut Video, streams: &Path) {
+    if video.stream.take().is_some_and(|s| !s.original) {
+        let _ = std::fs::remove_file(video.stream_path(streams));
     }
 }
 
@@ -357,9 +398,19 @@ fn bring_home(video: &mut Video, wheel_root: &Path) {
         Ok(()) => {
             local::remove_webloc(&video.record_dir(wheel_root));
             video.on_mac = true;
+            adopt_cloud_copy(video);
         }
         Err(e) => log::warn!(target: "storage", "[{key}] download: moving into place: {e}"),
     }
+}
+
+// A lighter copy brought home is now the video on this Mac, and OneDrive
+// holds exactly it. An old original stays as it was (and gets replaced).
+fn adopt_cloud_copy(video: &mut Video) {
+    video.stream = None;
+    let Some(receipt) = video.receipt.as_mut().filter(|r| r.source_size.is_some()) else { return };
+    video.size = receipt.size;
+    receipt.source_size = Some(receipt.size);
 }
 
 fn room_for(video: &Video, mode: Mode, disk: Option<DiskSpace>) -> bool {
@@ -374,7 +425,9 @@ fn priority(video: &Video, step: Step) -> (u8, u64) {
         Step::Offload => 2,
         Step::Upload if video.upload.is_some() => 3,
         Step::Upload => 4,
-        Step::Download => 5,
+        // Slow on this Mac, not on the network: after what's ready to go.
+        Step::Encode => 5,
+        Step::Download => 6,
         Step::Wait => 9,
     };
     (rank, u64::MAX - video.last_watched_at.unwrap_or(video.added_at))
@@ -382,6 +435,8 @@ fn priority(video: &Video, step: Step) -> (u8, u64) {
 
 fn describe(outcome: &Outcome) -> String {
     match outcome {
+        Outcome::Encoded(s) if s.original => "the original goes up".into(),
+        Outcome::Encoded(s) => format!("lighter copy of {} bytes made: {} bytes", s.source_size, s.size),
         Outcome::SessionStarted(_) => "session started".into(),
         Outcome::Sent { next, .. } => format!("sent up to {next}"),
         Outcome::Uploaded(item) => format!("uploaded as {}", item.id),

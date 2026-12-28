@@ -24,6 +24,7 @@ pub struct Conditions {
 pub enum Step {
     DeleteInCloud,
     Check,
+    Encode,
     Upload,
     Download,
     Offload,
@@ -51,11 +52,27 @@ pub fn next_step(video: &Video, c: &Conditions) -> Step {
         return Step::Check;
     }
     let wants = c.disconnecting || wants_on_mac(video, c.mode, c.now);
-    match (video.on_mac, video.is_safe()) {
+    // An old original in OneDrive still counts as safe, but gets replaced
+    // by a lighter copy, and only that one lets the Mac's copy go.
+    let current = video.has_current_cloud_copy();
+    match (video.on_mac, current) {
         _ if c.disconnecting && video.on_mac => Step::Wait,
-        (true, false) if video.problem != Some(Problem::Unreadable) && !c.cloud_full => Step::Upload,
+        (true, false) if video.problem != Some(Problem::Unreadable) && !c.cloud_full => {
+            if video.stream_ready() {
+                Step::Upload
+            } else {
+                Step::Encode
+            }
+        }
         (true, true) if !wants && !c.in_use => Step::Offload,
-        (false, true) if wants && c.room_ok && video.problem != Some(Problem::Missing) => Step::Download,
+        (false, _)
+            if video.is_safe()
+                && (wants || video.convert && !current)
+                && c.room_ok
+                && video.problem != Some(Problem::Missing) =>
+        {
+            Step::Download
+        }
         _ => Step::Wait,
     }
 }
@@ -63,7 +80,7 @@ pub fn next_step(video: &Video, c: &Conditions) -> Step {
 #[cfg(test)]
 pub mod tests {
     use super::*;
-    use crate::storage::model::{Receipt, SMART_WINDOW_SECONDS};
+    use crate::storage::model::{Receipt, StreamCopy, SMART_WINDOW_SECONDS};
 
     pub const DAY: u64 = 24 * 60 * 60;
 
@@ -79,10 +96,24 @@ pub mod tests {
             on_mac,
             upload: None,
             awaiting_check: None,
-            receipt: safe.then(|| Receipt { item_id: "i1".into(), size: 10, web_url: "https://x".into() }),
+            receipt: safe.then(|| Receipt {
+                item_id: "i1".into(),
+                size: 6,
+                web_url: "https://x".into(),
+                source_size: Some(10),
+            }),
             problem: None,
             removed: false,
+            stream: None,
+            convert: false,
         }
+    }
+
+    // OneDrive holds an original uploaded before lighter copies existed.
+    fn old_original(on_mac: bool) -> Video {
+        let mut v = video(on_mac, true);
+        v.receipt.as_mut().unwrap().source_size = None;
+        v
     }
 
     fn online(mode: Mode, now: u64) -> Conditions {
@@ -110,11 +141,43 @@ pub mod tests {
     }
 
     #[test]
-    fn unsafe_videos_upload_and_never_offload_in_any_mode() {
+    fn unsafe_videos_encode_then_upload_and_never_offload_in_any_mode() {
         let late = 2_000 * DAY;
+        let mut ready = video(true, false);
+        ready.stream = Some(StreamCopy { size: 6, source_size: 10, original: false });
         for mode in [Mode::Backup, Mode::Smart, Mode::AlwaysInCloud] {
-            assert_eq!(next_step(&video(true, false), &online(mode, late)), Step::Upload);
+            assert_eq!(next_step(&video(true, false), &online(mode, late)), Step::Encode);
+            assert_eq!(next_step(&ready, &online(mode, late)), Step::Upload);
         }
+    }
+
+    #[test]
+    fn a_lighter_copy_of_an_older_version_is_made_again() {
+        let mut v = video(true, false);
+        v.stream = Some(StreamCopy { size: 6, source_size: 9, original: false });
+        assert_eq!(next_step(&v, &online(Mode::Backup, 1_000 * DAY)), Step::Encode);
+    }
+
+    #[test]
+    fn old_originals_on_this_mac_are_replaced_before_anything_leaves() {
+        let c = online(Mode::AlwaysInCloud, 1_000 * DAY);
+        assert_eq!(next_step(&old_original(true), &c), Step::Encode);
+        let mut v = old_original(true);
+        v.receipt.as_mut().unwrap().source_size = Some(9);
+        assert_eq!(next_step(&v, &c), Step::Encode);
+    }
+
+    #[test]
+    fn old_originals_only_in_cloud_come_home_when_shared() {
+        let c = online(Mode::AlwaysInCloud, 1_000 * DAY);
+        let mut v = old_original(false);
+        assert_eq!(next_step(&v, &c), Step::Wait);
+        v.convert = true;
+        assert_eq!(next_step(&v, &c), Step::Download);
+        // A lighter copy is already there: nothing to convert.
+        let mut light = video(false, true);
+        light.convert = true;
+        assert_eq!(next_step(&light, &c), Step::Wait);
     }
 
     #[test]
