@@ -152,6 +152,7 @@ impl SharingService {
         let session = app.state::<OneDriveSession>();
         let links = GraphLinks { session: &session };
         let storage = app.state::<StorageService>();
+        self.convert_shared_videos(&storage);
         let mut last_live_check = Instant::now();
         loop {
             let check_live = self.0.check_live.swap(false, Ordering::SeqCst) || last_live_check.elapsed() >= LIVE_CHECK_EVERY;
@@ -162,6 +163,15 @@ impl SharingService {
             let world = World { links: &links, host, now, now_ms: now_ms() };
             let busy = self.pass(&world, &|key| storage.video_facts(key), check_live);
             self.idle(if busy { BUSY_WAIT } else { LIVE_CHECK_EVERY });
+        }
+    }
+
+    // Shares made before lighter copies existed point at old originals:
+    // ask storage to replace those (it skips videos already light).
+    fn convert_shared_videos(&self, storage: &StorageService) {
+        let keys: Vec<String> = self.ledger().shares.keys().cloned().collect();
+        if !keys.is_empty() {
+            storage.update(|engine| keys.iter().for_each(|key| engine.request_convert(key)));
         }
     }
 
