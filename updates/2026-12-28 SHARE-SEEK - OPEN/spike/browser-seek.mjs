@@ -3,7 +3,7 @@
 // seek(): currentTime, scrollIntoView, play) to 10%, 50% and 90% of the video,
 // timing each until playback really moves. Logs every video request with its
 // Range header, status and where it went.
-// [EXPIRE=1] PLAYWRIGHT_BROWSERS_PATH=0 node browser-seek.mjs <page-id|url> [webkit|chromium] [timeout-s]
+// [EXPIRE=1 | WAIT_MIN=65] PLAYWRIGHT_BROWSERS_PATH=0 node browser-seek.mjs <page-id|url> [webkit|chromium] [timeout-s]
 import { chromium, webkit } from "playwright";
 
 const [target, engine = "webkit", timeoutArg = "30"] = process.argv.slice(2);
@@ -37,6 +37,13 @@ const duration = await page.evaluate(() => new Promise((resolve, reject) => {
   video.addEventListener("error", () => reject(new Error(`video error ${video.error?.code}`)), { once: true });
 }));
 console.log(`${at()} metadata: duration ${Math.round(duration)} s`);
+
+// WAIT_MIN=65: keep the page open that long before jumping, past the life of
+// any OneDrive download URL (the real-world version of EXPIRE).
+if (process.env.WAIT_MIN) {
+  console.log(`${at()} waiting ${process.env.WAIT_MIN} min with the page open`);
+  await new Promise((resolve) => setTimeout(resolve, Number(process.env.WAIT_MIN) * 60_000));
+}
 
 // EXPIRE=1: from here on OneDrive answers 401, as it does once the
 // download URL the browser was redirected to passes its hour.

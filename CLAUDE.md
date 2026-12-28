@@ -15,7 +15,7 @@ local-first (no app server, no Vercel deploy; the Next.js build is a static
 export bundled straight into the `.app`). The one exception is sharing: a
 Cloudflare Worker (`web/share/`, `npm run share:deploy`) serves read-only
 shared pages at `mw.erdman.xyz/page/<id>`, holding only published
-snapshots in KV and 302-ing video to OneDrive. The app's publish key is in
+snapshots in KV and streaming video from OneDrive with Range requests. The app's publish key is in
 `<app data>/sharing/publish-key` (`MW_SHARE_PUBLISH_KEY` in `.env`
 overrides it); never print or commit it. No Tailwind, no shadcn — this
 project uses its own element convention instead of a component library (see

@@ -12,8 +12,11 @@ Durable decisions and lessons. The roadmap and live status live in
   from the app.
 - **Page ids: 128 random bits, base64url, made by the Worker.** Unknown
   and revoked ids give the same 404.
-- **Video by 302, not by proxy**, the same choice as `media_server.rs`:
-  no video bytes pass through Cloudflare and Range requests work.
+- ~~**Video by 302, not by proxy**~~ — reversed 2026-12-28 (SHARE-SEEK):
+  the browser kept reading from the OneDrive URL it was redirected to, and
+  that URL dies within the hour, so jumps hung forever on a page left open.
+  The Worker now streams `/page/:id/video` itself (`web/share/src/stream.js`).
+  Download stays a 302. See `updates/2026-12-28 SHARE-SEEK - OPEN/wiki.md`.
 - **Stop sharing removes the page first, then the OneDrive link**, and
   says "stopped" only when both are gone.
 - **Share state in `<app data>/sharing/shares.json`**, not in `meta.json`,

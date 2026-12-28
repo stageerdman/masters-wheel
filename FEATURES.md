@@ -1131,8 +1131,9 @@ See `updates/2026-11-16 FRAME-DRILLS - OPEN/`.
 - [x] Public read-only page at `mw.erdman.xyz/page/<id>` (Cloudflare
       Worker `web/share/`, KV; `src/elements/SharedReview/`): the same
       Hero/Detail elements with
-      `readOnly`, video streamed from OneDrive by 302 with Range, one
-      Download button, "not shared any more" and "can't reach" states.
+      `readOnly`, video streamed from OneDrive through the Worker with
+      Range (seeks fetch only their bytes and keep working past the
+      OneDrive URL's hour — SHARE-SEEK), one Download button, "not shared any more" and "can't reach" states.
 - [x] Deleting a call/video or disconnecting OneDrive stops its shares.
 - [ ] A fresh in-app share checked by a person in a private window
       (the Worker routes are verified live; see the update's Status).
