@@ -12,6 +12,8 @@ use super::room::DiskSpace;
 #[serde(rename_all = "camelCase")]
 pub enum VideoState {
     Waiting,
+    // Making the lighter copy that goes to OneDrive.
+    Preparing,
     Uploading,
     Checking,
     Paused,
@@ -79,8 +81,8 @@ pub fn overview(engine: &Engine, now: u64) -> Overview {
         .ledger
         .videos
         .values()
-        .filter(|v| v.on_mac && !v.is_safe() && v.problem.is_none())
-        .map(|v| v.size - v.upload.as_ref().map_or(0, |s| s.next_offset.min(v.size)))
+        .filter(|v| v.on_mac && !v.has_current_cloud_copy() && v.problem.is_none())
+        .map(|v| v.upload_size() - v.upload.as_ref().map_or(0, |s| s.next_offset.min(v.upload_size())))
         .sum();
     let ledger = &engine.ledger;
     let moving_to = if ledger.disconnecting { Mode::Backup } else { ledger.mode };
@@ -131,13 +133,19 @@ pub fn preview_switch(engine: &Engine, mode: Mode, now: u64, disk: Option<DiskSp
 
 fn video_status(engine: &Engine, v: &Video, now: u64) -> VideoStatus {
     let active = engine.online(now) && engine.health.signed_in && !engine.health.revoked;
-    let percent = match (&v.upload, v.size) {
-        (Some(s), size) if size > 0 => (s.next_offset.min(size) * 100 / size) as u8,
+    let encoding = engine.encoding(&v.key());
+    let percent = match (encoding, &v.upload, v.upload_size()) {
+        (Some(percent), _, _) => percent,
+        (None, Some(s), size) if size > 0 => (s.next_offset.min(size) * 100 / size) as u8,
         _ => 0,
     };
+    // A backed-up video whose old original in OneDrive is being replaced.
+    let replacing = v.on_mac && v.upload.is_some() && active;
     let state = if v.problem == Some(Problem::Missing) && !v.on_mac {
         VideoState::Missing
-    } else if v.is_safe() {
+    } else if encoding.is_some() {
+        VideoState::Preparing
+    } else if v.is_safe() && !replacing {
         if v.on_mac { VideoState::SafeOnMac } else { VideoState::InCloud }
     } else if v.problem == Some(Problem::Unreadable) {
         VideoState::NotUploadedUnreadable

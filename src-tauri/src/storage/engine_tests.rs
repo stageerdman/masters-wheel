@@ -412,3 +412,79 @@ fn an_expired_sign_in_is_not_a_disconnect() {
     w.engine.set_account(Some("me@example.com".into()));
     assert!(w.engine.ledger.connected);
 }
+
+fn streams_copy_exists(w: &World) -> bool {
+    w.dir.path().join(".streams/s1-r1.mp4").exists()
+}
+
+// Videos backed up before lighter copies existed: OneDrive holds the
+// original. On this Mac it's replaced by the lighter copy before it leaves.
+#[test]
+fn an_old_original_on_this_mac_is_replaced_by_the_lighter_copy() {
+    let mut w = World::new(Mode::Backup);
+    w.encoder = FakeEncoder::Same;
+    w.settle(T0, ROOMY);
+    assert_eq!(w.cloud_bytes(), BYTES.as_bytes());
+    w.engine.ledger.videos.get_mut(KEY).unwrap().receipt.as_mut().unwrap().source_size = None;
+    w.encoder = FakeEncoder::Half;
+    w.engine.set_mode(Mode::AlwaysInCloud);
+    let steps = w.settle(T0, ROOMY);
+    assert_eq!(steps.first(), Some(&Step::Encode));
+    assert_eq!(steps.last(), Some(&Step::Offload));
+    assert_eq!(w.cloud_bytes(), LIGHT.as_bytes());
+    assert_eq!(w.cloud.item_count(), 1, "one copy in OneDrive: the lighter one");
+    assert!(!w.local_exists());
+}
+
+// Shared while only an old original is in OneDrive: it comes home, the
+// lighter copy replaces it, and it leaves again.
+#[test]
+fn a_shared_old_original_only_in_onedrive_is_converted() {
+    let mut w = World::new(Mode::AlwaysInCloud);
+    w.encoder = FakeEncoder::Same;
+    w.settle(T0, ROOMY);
+    assert!(!w.local_exists());
+    w.encoder = FakeEncoder::Half;
+    let video = w.engine.ledger.videos.get_mut(KEY).unwrap();
+    video.receipt.as_mut().unwrap().source_size = None;
+    video.convert = true;
+    let steps = w.settle(T0, ROOMY);
+    assert_eq!(&steps[..2], &[Step::Download, Step::Encode]);
+    assert_eq!(steps.last(), Some(&Step::Offload));
+    assert_eq!(w.cloud_bytes(), LIGHT.as_bytes());
+    assert_eq!(w.cloud.item_count(), 1);
+    assert!(!w.video().convert && !w.local_exists());
+}
+
+// Backup safety first: without a lighter copy, the original goes up.
+#[test]
+fn the_original_goes_up_when_encoding_fails_or_does_not_help() {
+    for encoder in [FakeEncoder::Fails, FakeEncoder::Same] {
+        let mut w = World::new(Mode::AlwaysInCloud);
+        w.encoder = encoder;
+        let steps = w.settle(T0, ROOMY);
+        assert_eq!(steps.last(), Some(&Step::Offload), "{encoder:?}");
+        assert_eq!(w.cloud_bytes(), BYTES.as_bytes(), "{encoder:?}");
+        assert!(!streams_copy_exists(&w), "{encoder:?}: no leftover copy");
+    }
+}
+
+#[test]
+fn the_lighter_copy_is_removed_once_onedrive_confirms_it() {
+    let mut w = World::new(Mode::Backup);
+    w.settle(T0, ROOMY);
+    assert!(w.video().has_current_cloud_copy() && w.video().stream.is_none());
+    assert!(!streams_copy_exists(&w));
+}
+
+// The lighter copy went missing mid-upload: made again, not "unreadable".
+#[test]
+fn a_lost_lighter_copy_is_made_again() {
+    let mut w = World::new(Mode::Backup);
+    w.step(T0, ROOMY);
+    w.step(T0, ROOMY);
+    std::fs::remove_file(w.dir.path().join(".streams/s1-r1.mp4")).unwrap();
+    w.settle(T0, ROOMY);
+    assert_eq!(w.video().problem, None);
+    assert_eq!(w.cloud_bytes(), LIGHT.as_bytes());
+}
