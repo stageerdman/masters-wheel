@@ -39,9 +39,14 @@ plays 0.5 s past where it landed; cut off at 120 s.
 | Original, index first, from this Mac | 52.0 | > 120 | 49.4 | > 120 |
 | **Lighter copy (VT 3 Mbit/s), from this Mac** | **4.3** | **1.6** | **1.6** | **0.6** |
 
-Live "after": the new build (commit 7f424e4) is installed and has marked
-both shared videos for conversion (`convert: true` in the ledger). It
-starts once macOS Keychain access is allowed for the new build: it
+Live "after": NOT MEASURED YET, blocked on the user. The current build
+(commit 2e77ef8) was installed with Start on 2026-12-29 02:53 local; its
+log ends at "reading the sign-in from the Keychain", and the user didn't
+answer the "Always Allow" request (about 50 min on 7f424e4, then 30 min
+on 2e77ef8). Both shared videos are still marked for conversion
+(`convert: true` in the ledger), so OneDrive still holds the 2.11 GB and
+1.73 GB originals. The conversion starts once macOS Keychain access is
+allowed for the installed build: it
 downloads the original, encodes it, and replaces the file in OneDrive at
 the same path. Re-measure then with
 `node spike/throttled-seek.mjs live UU4g0UO4xcGsO5vFKAhouw`. Expect about
