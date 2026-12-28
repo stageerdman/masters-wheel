@@ -65,4 +65,23 @@ that; a lighter file can.
    `npm run share:deploy`.
 
 ## Status — 2026-12-29
-Phase 0 (this roadmap) written.
+- Phase 1: measured (`wiki.md`). Picked VideoToolbox 3 Mbit/s (max 4):
+  447 MB instead of 2,110 MB, 3.5 min to encode, text as sharp.
+- Phase 2: `storage/encode.rs` (args, ffmpeg `-progress` parser), tested.
+- Phase 3: `Encode` step, `StreamCopy`, `source_size`, `convert`. If the
+  encode fails or isn't lighter, the original goes up (backup comes
+  first). The lighter copy is deleted once OneDrive confirms it. A video
+  brought home from OneDrive brings home the lighter copy, which then
+  counts as the video. Tests (`fake_encoder.rs`): new uploads, migrating
+  an old original on this Mac, converting a cloud-only one when shared,
+  encoder failing / not lighter, a lost lighter copy made again.
+- Phase 4: the cloud status shows "Preparing a lighter copy for
+  streaming… N %" (the ring waits for the upload); Settings › Storage:
+  "OneDrive keeps a lighter 1080p copy for streaming and sharing. Videos
+  that leave this Mac keep only that copy."
+- Phase 5: Share (and, at launch, every existing share) asks storage to
+  replace an old original. The upload replaces the file at the same
+  OneDrive path (`conflictBehavior: replace`), so links stay; the Worker
+  already drops a cached index when the file under a link changes
+  (`worker.test.mjs`: "a file replaced under the same link…").
+- Phase 6: throttled numbers in `wiki.md`.
