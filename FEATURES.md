@@ -1133,7 +1133,9 @@ See `updates/2026-11-16 FRAME-DRILLS - OPEN/`.
       Hero/Detail elements with
       `readOnly`, video streamed from OneDrive through the Worker with
       Range (seeks fetch only their bytes and keep working past the
-      OneDrive URL's hour — SHARE-SEEK), one Download button, "not shared any more" and "can't reach" states.
+      OneDrive URL's hour — SHARE-SEEK), served index first (faststart
+      view built in the Worker, existing shares included) with a
+      "Jumping to h:mm:ss…" notice while a jump loads, one Download button, "not shared any more" and "can't reach" states.
 - [x] Deleting a call/video or disconnecting OneDrive stops its shares.
 - [ ] A fresh in-app share checked by a person in a private window
       (the Worker routes are verified live; see the update's Status).

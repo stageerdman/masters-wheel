@@ -33,6 +33,7 @@ const meta = page.evaluate(() => new Promise((r) => {
 const clickAt = performance.now();
 await lines.nth(Math.floor(count / 2)).click();
 // SHOT=file.png: what the viewer sees 1 s after the click, while it loads.
+const notice = page.locator("[role=status]").first().textContent({ timeout: 1000 }).catch(() => "(none)");
 if (process.env.SHOT) setTimeout(() => page.locator("video").screenshot({ path: process.env.SHOT }).catch(() => {}), 1000);
 const result = await page.evaluate(() => new Promise((resolve) => {
   const v = document.querySelector("video");
@@ -47,6 +48,7 @@ const result = await page.evaluate(() => new Promise((resolve) => {
     }
   }, 50);
 }));
+console.log(`notice after click: ${await notice}`);
 console.log(`${engine}: page ready ${((clickAt - t0) / 1000).toFixed(1)} s; clicked line ${Math.floor(count / 2)}/${count}; playing at ${Math.round(result.t)} s of ${Math.round(result.dur)} s after ${(result.ms / 1000).toFixed(1)} s (paused=${result.paused})`);
 await meta;
 await browser.close();
