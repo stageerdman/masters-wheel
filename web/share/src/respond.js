@@ -10,8 +10,8 @@ const CSP = [
   "font-src 'self'",
   "img-src 'self' data:",
   "connect-src 'self'",
-  // The video is a 302 to OneDrive's own download host.
-  "media-src 'self' https:",
+  // The Worker streams the video itself (stream.js).
+  "media-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
   "frame-ancestors 'none'",

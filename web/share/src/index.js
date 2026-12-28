@@ -1,6 +1,6 @@
 // mw.erdman.xyz: public read-only Performance Review pages.
 //   GET    /page/:id            the share page (static share.html), or 404
-//   GET    /page/:id/video      302 to the OneDrive stream
+//   GET    /page/:id/video      the video, streamed from OneDrive with Range (stream.js)
 //   GET    /page/:id/download   302 to the same file (OneDrive sends it as a download)
 //   GET    /api/pages/:id       the page's snapshot JSON
 //   POST   /api/pages           publish key: create, returns { id }
@@ -10,6 +10,7 @@
 
 import { BadRequest, isAuthorized, newPageId, pageStore, readPageBody } from "./pages.js";
 import { empty, json, notFoundPage, redirect, secure } from "./respond.js";
+import { createStreamer } from "./stream.js";
 import { LinkGone, createResolver } from "./video.js";
 
 const PAGE = /^\/page\/([^/]+)(?:\/(video|download))?\/?$/;
@@ -18,6 +19,7 @@ const API = /^\/api\/pages(?:\/([^/]+))?\/?$/;
 // Workers refuse a detached global fetch ("Illegal invocation"), so wrap it.
 export function createApp({ fetch: fetchFn = (...args) => fetch(...args), now } = {}) {
   const resolver = createResolver({ fetch: fetchFn, now });
+  const streamer = createStreamer({ fetch: fetchFn, resolver });
 
   async function page(request, env, id, part) {
     const stored = await pageStore(env.PAGES).get(id);
@@ -29,6 +31,8 @@ export function createApp({ fetch: fetchFn = (...args) => fetch(...args), now } 
       return response;
     }
     try {
+      if (part === "video") return secure(await streamer.stream(request, stored.linkUrl));
+      // A download reads the file once from the start, well inside the URL's hour.
       const video = await resolver.resolve(stored.linkUrl);
       return redirect(video.downloadUrl);
     } catch (error) {

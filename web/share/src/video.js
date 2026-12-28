@@ -1,9 +1,9 @@
 // Turns an anonymous OneDrive view link into a short-lived, pre-signed
-// download URL the viewer's browser can stream with Range requests. No
-// Microsoft account is involved: OneDrive's own web viewer gets an
-// anonymous "Badger" token and redeems the share link with it (phase 0
-// spike, updates/2026-12-10 SHARE-VIDEO - OPEN/wiki.md). The browser is
-// sent there by 302, so no video bytes pass through Cloudflare.
+// download URL that answers Range requests. No Microsoft account is
+// involved: OneDrive's own web viewer gets an anonymous "Badger" token and
+// redeems the share link with it (phase 0 spike,
+// updates/2026-12-10 SHARE-VIDEO - OPEN/wiki.md). The player streams it
+// through the Worker (stream.js); Download gets it by 302.
 
 const TOKEN_URL = "https://api-badgerp.svc.ms/v1.0/token";
 // OneDrive web's public app id for anonymous share access.
