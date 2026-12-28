@@ -9,6 +9,8 @@ export type StorageMode = "backup" | "smart" | "alwaysInCloud";
 
 export type VideoState =
   | "waiting"
+  // Making the lighter streaming copy that goes to OneDrive (percent = encode).
+  | "preparing"
   | "uploading"
   | "checking"
   | "paused"

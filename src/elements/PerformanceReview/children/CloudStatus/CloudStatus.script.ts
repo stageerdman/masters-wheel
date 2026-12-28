@@ -37,8 +37,21 @@ export function progress(o: StorageOverview): { fraction: number; count: number 
   const moving = o.videos.filter(isMoving);
   const total = moving.reduce((sum, v) => sum + v.size, 0);
   if (total <= 0) return { fraction: 0, count: moving.length };
-  const done = moving.reduce((sum, v) => sum + (v.size * (v.state === "checking" ? 100 : v.percent)) / 100, 0);
+  const done = moving.reduce((sum, v) => sum + (v.size * uploadPercent(v)) / 100, 0);
   return { fraction: Math.min(1, Math.max(0, done / total)), count: moving.length };
+}
+
+// While the lighter copy is made, `percent` is the encode's, not the upload's.
+function uploadPercent(v: VideoStatus): number {
+  if (v.state === "checking") return 100;
+  if (v.state === "preparing") return 0;
+  return v.percent;
+}
+
+// "Preparing a lighter copy… 42 %" while one is being made, else null.
+export function preparingLine(o: StorageOverview): string | null {
+  const preparing = o.videos.find((v) => v.state === "preparing");
+  return preparing ? `Preparing a lighter copy for streaming… ${preparing.percent} %` : null;
 }
 
 // Speed from how uploadBytesLeft falls over a rolling window.

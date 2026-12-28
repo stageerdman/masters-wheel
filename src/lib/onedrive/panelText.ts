@@ -50,7 +50,7 @@ export function videos(count: number): string {
 
 // "paused" is left out: a paused upload isn't moving, and the status line
 // already says why (signed out, offline).
-const UPLOADING: readonly VideoState[] = ["waiting", "uploading", "checking"];
+const UPLOADING: readonly VideoState[] = ["waiting", "preparing", "uploading", "checking"];
 const SAFE: readonly VideoState[] = ["safeOnMac", "inCloud"];
 
 function inState(o: StorageOverview, states: readonly VideoState[]): VideoStatus[] {

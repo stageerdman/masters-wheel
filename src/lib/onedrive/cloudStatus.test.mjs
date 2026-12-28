@@ -7,6 +7,7 @@ import {
   cloudState,
   etaWords,
   isPaused,
+  preparingLine,
   progress,
   timeLeft,
 } from "../../elements/PerformanceReview/children/CloudStatus/CloudStatus.script.ts";
@@ -76,6 +77,15 @@ test("ring percent is weighted by size over the videos still moving", () => {
   assert.equal(count, 2);
   assert.equal(fraction, (150 + 100) / 400);
   assert.deepEqual(progress(overview([video("inCloud")])), { fraction: 0, count: 0 });
+});
+
+// The encode's percent isn't upload progress: the ring stays put meanwhile.
+test("a video being prepared counts as moving but not yet uploaded", () => {
+  const o = overview([video("preparing", { percent: 80 }), video("uploading", { percent: 50 })]);
+  assert.equal(cloudState(o), "uploading");
+  assert.deepEqual(progress(o), { fraction: 50 / 200, count: 2 });
+  assert.equal(preparingLine(o), "Preparing a lighter copy for streaming… 80 %");
+  assert.equal(preparingLine(overview([video("uploading")])), null);
 });
 
 test("speed needs 10 s of falling bytes inside a 20 s window", () => {

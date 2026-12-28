@@ -32,6 +32,10 @@ const OPTIONS: { mode: StorageMode; name: string; tag?: string; line: string; hi
   },
 ];
 
+// Smart and Always in cloud remove the Mac's copy, leaving only the lighter one.
+const CLOUD_COPY_NOTE =
+  "OneDrive keeps a lighter 1080p copy for streaming and sharing. Videos that leave this Mac keep only that copy.";
+
 const STEP: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 
 // "Keep videos" (SPEC 5.4): three large radio rows. Picking one asks the
@@ -89,6 +93,9 @@ export function ModePicker({ mode, onPick }: ModePickerProps) {
           );
         })}
       </div>
+      <p className={`${styles.hint} ${position.note}`} data-construction>
+        {CLOUD_COPY_NOTE}
+      </p>
     </div>
   );
 }

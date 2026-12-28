@@ -14,6 +14,7 @@ import {
   cloudState,
   isMoving,
   isPaused,
+  preparingLine,
   progress,
   timeLeft,
   type CloudState,
@@ -153,6 +154,7 @@ type DetailsProps = {
 function Details({ overview: o, state, paused, count, eta, titleOf, onRetry, onNavigate }: DetailsProps) {
   const notice = state === "problem" || o.signInPending ? problemNotice(o, titleOf) : null;
   const line = statusLine(o);
+  const preparing = preparingLine(o);
   const lineText = line ? `${line.lead}${line.rest}` : null;
   // Each fact is said once: the idle line yields to the notice, the offline
   // line only shows when it's really the offline sentence and the idle line
@@ -191,6 +193,11 @@ function Details({ overview: o, state, paused, count, eta, titleOf, onRetry, onN
       {count > 0 && (
         <p className={styles.text} data-construction>
           {videos(count)} · {formatBytes(o.uploadBytesLeft)} left
+        </p>
+      )}
+      {preparing && (
+        <p className={styles.muted} data-construction>
+          {preparing}
         </p>
       )}
       {offlineText ? (
