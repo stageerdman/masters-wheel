@@ -32,9 +32,9 @@ const OPTIONS: { mode: StorageMode; name: string; tag?: string; line: string; hi
   },
 ];
 
-// Smart and Always in cloud remove the Mac's copy, leaving only the lighter one.
+// Always in cloud (and Smart, for older videos) removes the Mac's copy, so the lighter one is all that remains.
 const CLOUD_COPY_NOTE =
-  "OneDrive keeps a lighter 1080p copy for streaming and sharing. Videos that leave this Mac keep only that copy.";
+  "OneDrive keeps a lighter 1080p copy for streaming and sharing. In Always in cloud, and for older videos in Smart, it's the only copy.";
 
 const STEP: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 
