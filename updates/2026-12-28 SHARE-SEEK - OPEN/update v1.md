@@ -43,4 +43,17 @@ the snapshot (200), the video (206), and Download (302 → 206, named file).
 An unknown id's video is still 404.
 
 ### Long-open page
-WAIT_MIN=65 run: (result below)
+`WAIT_MIN=65 node spike/browser-seek.mjs UU4g… webkit` (2.1 GB HEVC call,
+page left open 65 min, longer than any OneDrive URL lives): **all 4 jumps
+played, none hung** (before: 3 of 4 hung in the simulated expiry).
+seeked at 3.68 s (10 %), 0.84 s (50 %), 3.86 s (90 %), 0.26 s (50 % again).
+The slow two are explained in the log: the first read after the idle hour
+took 1.9 s (the Worker fetched a fresh OneDrive URL), and WebKit reads
+around an HEVC keyframe in up to 7 back-to-back 64 KB requests, each a
+~0.4 s round trip to OneDrive (the same cost the old direct path had).
+
+### Next
+- Faststart uploads (see `wiki.md`): cuts the 5–11 s first load.
+- If idle-then-jump still feels slow: keep the Badger token and resolved
+  URL in Cloudflare's cache so a fresh Worker instance doesn't pay ~1.5 s
+  to resolve again.
