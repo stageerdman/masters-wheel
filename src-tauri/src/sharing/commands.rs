@@ -31,7 +31,9 @@ pub async fn share_start(app: AppHandle, space_id: String, record_id: String) ->
         if matches!(current.state, "notConnected" | "signedOut") {
             return Ok(current);
         }
-        log::info!(target: "sharing", "[{}] share", video_key(&space_id, &record_id));
+        let key = video_key(&space_id, &record_id);
+        log::info!(target: "sharing", "[{key}] share");
+        app.state::<StorageService>().update(|engine| engine.request_convert(&key));
         app.state::<SharingService>().start(&space_id, &record_id);
         Ok(read_status(app, &space_id, &record_id))
     })

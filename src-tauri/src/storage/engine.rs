@@ -196,6 +196,14 @@ impl Engine {
         }
     }
 
+    // Shared while OneDrive holds an old original: replace it with the
+    // lighter copy (policy brings a cloud-only one home for that).
+    pub fn request_convert(&mut self, key: &str) {
+        if let Some(video) = self.ledger.videos.get_mut(key).filter(|v| v.is_safe() && !v.has_current_cloud_copy()) {
+            video.convert = true;
+        }
+    }
+
     pub fn video_removed(&mut self, key: &str) {
         let Some(video) = self.ledger.videos.get_mut(key) else { return };
         discard_stream(video, &self.streams);

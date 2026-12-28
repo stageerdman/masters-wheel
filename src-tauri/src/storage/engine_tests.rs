@@ -445,15 +445,17 @@ fn a_shared_old_original_only_in_onedrive_is_converted() {
     w.settle(T0, ROOMY);
     assert!(!w.local_exists());
     w.encoder = FakeEncoder::Half;
-    let video = w.engine.ledger.videos.get_mut(KEY).unwrap();
-    video.receipt.as_mut().unwrap().source_size = None;
-    video.convert = true;
+    w.engine.ledger.videos.get_mut(KEY).unwrap().receipt.as_mut().unwrap().source_size = None;
+    assert!(w.settle(T0, ROOMY).is_empty(), "not shared: the old original stays");
+    w.engine.request_convert(KEY);
     let steps = w.settle(T0, ROOMY);
     assert_eq!(&steps[..2], &[Step::Download, Step::Encode]);
     assert_eq!(steps.last(), Some(&Step::Offload));
     assert_eq!(w.cloud_bytes(), LIGHT.as_bytes());
     assert_eq!(w.cloud.item_count(), 1);
     assert!(!w.video().convert && !w.local_exists());
+    w.engine.request_convert(KEY);
+    assert!(!w.video().convert, "already light: nothing to convert");
 }
 
 // Backup safety first: without a lighter copy, the original goes up.
