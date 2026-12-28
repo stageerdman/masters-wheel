@@ -39,6 +39,15 @@ plays 0.5 s past where it landed; cut off at 120 s.
 | Original, index first, from this Mac | 52.0 | > 120 | 49.4 | > 120 |
 | **Lighter copy (VT 3 Mbit/s), from this Mac** | **4.3** | **1.6** | **1.6** | **0.6** |
 
+Live "after": the new build (commit 7f424e4) is installed and has marked
+both shared videos for conversion (`convert: true` in the ledger). It
+starts once macOS Keychain access is allowed for the new build: it
+downloads the original, encodes it, and replaces the file in OneDrive at
+the same path. Re-measure then with
+`node spike/throttled-seek.mjs live UU4g0UO4xcGsO5vFKAhouw`. Expect about
+the local lighter-copy row plus OneDrive's ~0.4–0.5 s round trips
+(SHARE-SEEK).
+
 The original needs ~10 Mbit/s just to play, so on 5 Mbit/s it never builds
 a buffer: every jump waits for tens of seconds and playback keeps
 stalling. The lighter copy plays at ~2.2 Mbit/s on average and has room to
