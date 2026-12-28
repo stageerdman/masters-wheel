@@ -174,6 +174,13 @@ impl Engine {
         }
     }
 
+    // A video that was brought home to be used was watched, room or not.
+    pub fn video_watched(&mut self, key: &str, now: u64) {
+        if let Some(video) = self.ledger.videos.get_mut(key) {
+            video.last_watched_at = Some(now);
+        }
+    }
+
     pub fn video_removed(&mut self, key: &str) {
         let Some(video) = self.ledger.videos.get_mut(key) else { return };
         if video.receipt.is_none() && video.awaiting_check.is_none() {

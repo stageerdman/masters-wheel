@@ -83,9 +83,15 @@ pub fn use_local<'a>(
         let disk = service.disk();
         service.update(|engine| engine.video_opened(key, unix_now(), disk));
     }
+    // Made before fetching so a failed download still unpins.
     let guard = LocalUse { service, key };
     if !path.exists() {
         fetch(service, cloud, path, on_progress)?;
+        // Judged above while it was cloud-only (and maybe short of room);
+        // now it is home and being read, so it counts.
+        if let Some(key) = &guard.key {
+            service.update(|engine| engine.video_watched(key, unix_now()));
+        }
     }
     Ok(guard)
 }
