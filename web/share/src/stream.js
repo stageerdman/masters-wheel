@@ -10,10 +10,10 @@
 import { ResolveFailed } from "./video.js";
 
 const REQUEST_HEADERS = ["range", "if-range"];
-const RESPONSE_HEADERS = ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified"];
+export const RESPONSE_HEADERS = ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified"];
 const EXPIRED = new Set([401, 403]);
 
-function pick(headers, names) {
+export function pick(headers, names) {
   const picked = new Headers();
   for (const name of names) {
     const value = headers.get(name);
@@ -23,24 +23,34 @@ function pick(headers, names) {
 }
 
 export function createStreamer({ fetch, resolver }) {
-  async function fromOneDrive(request, linkUrl) {
+  async function fromOneDrive(method, headers, linkUrl) {
     const { downloadUrl } = await resolver.resolve(linkUrl);
-    return fetch(downloadUrl, { method: request.method, headers: pick(request.headers, REQUEST_HEADERS) });
+    return fetch(downloadUrl, { method, headers });
+  }
+
+  // OneDrive's raw answer (200, 206 or 416), with one retry on a fresh URL.
+  async function read(method, headers, linkUrl) {
+    let res = await fromOneDrive(method, headers, linkUrl);
+    if (EXPIRED.has(res.status)) {
+      await res.body?.cancel();
+      resolver.forget(linkUrl);
+      res = await fromOneDrive(method, headers, linkUrl);
+    }
+    if (!res.ok && res.status !== 416) {
+      await res.body?.cancel();
+      throw new ResolveFailed(`download: ${res.status} for range ${headers.get("range") ?? "none"}`);
+    }
+    return res;
   }
 
   return {
-    // The OneDrive answer (200, 206 or 416) with only the headers a player needs.
+    // Bytes start..end (inclusive) of the original file.
+    range(linkUrl, start, end, method = "GET") {
+      return read(method, new Headers({ range: `bytes=${start}-${end}` }), linkUrl);
+    },
+    // The OneDrive answer with only the headers a player needs.
     async stream(request, linkUrl) {
-      let res = await fromOneDrive(request, linkUrl);
-      if (EXPIRED.has(res.status)) {
-        await res.body?.cancel();
-        resolver.forget(linkUrl);
-        res = await fromOneDrive(request, linkUrl);
-      }
-      if (!res.ok && res.status !== 416) {
-        await res.body?.cancel();
-        throw new ResolveFailed(`download: ${res.status} for range ${request.headers.get("range") ?? "none"}`);
-      }
+      const res = await read(request.method, pick(request.headers, REQUEST_HEADERS), linkUrl);
       return new Response(res.body, { status: res.status, headers: pick(res.headers, RESPONSE_HEADERS) });
     },
   };

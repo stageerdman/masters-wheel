@@ -8,6 +8,18 @@ const [id, engine = "webkit"] = process.argv.slice(2);
 const browser = await (engine === "chromium" ? chromium : webkit).launch();
 const page = await browser.newPage();
 const t0 = performance.now();
+// LOG=1: every video read, as "sent at -> done at  range  bytes".
+if (process.env.LOG) {
+  const at = () => ((performance.now() - t0) / 1000).toFixed(2);
+  const sent = new Map();
+  page.on("request", (r) => r.url().endsWith("/video") && sent.set(r, at()));
+  page.on("requestfinished", async (r) => {
+    if (!sent.has(r)) return;
+    const size = (await r.sizes().catch(() => ({}))).responseBodySize ?? "?";
+    console.log(`  ${sent.get(r)} -> ${at()} s  ${(await r.allHeaders()).range ?? "no range"}  ${size} B`);
+  });
+  page.on("requestfailed", (r) => sent.has(r) && console.log(`  ${sent.get(r)} -> ${at()} s  ${r.headers().range ?? "no range"}  cancelled`));
+}
 await page.goto(`https://mw.erdman.xyz/page/${id}`);
 await page.waitForSelector("video");
 const lines = page.locator("button", { hasText: /\d+:\d\d/ });
@@ -20,6 +32,8 @@ const meta = page.evaluate(() => new Promise((r) => {
 }));
 const clickAt = performance.now();
 await lines.nth(Math.floor(count / 2)).click();
+// SHOT=file.png: what the viewer sees 1 s after the click, while it loads.
+if (process.env.SHOT) setTimeout(() => page.locator("video").screenshot({ path: process.env.SHOT }).catch(() => {}), 1000);
 const result = await page.evaluate(() => new Promise((resolve) => {
   const v = document.querySelector("video");
   const start = performance.now();

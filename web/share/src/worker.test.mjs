@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createApp } from "./index.js";
+import { boxes } from "./mp4.js";
+import { box, chunkTable, quicktime } from "./mp4.testkit.mjs";
 import { isAuthorized, newPageId } from "./pages.js";
 import { SECURITY_HEADERS } from "./respond.js";
 import { createResolver, shareIdOf } from "./video.js";
@@ -34,27 +36,29 @@ const FILE = Uint8Array.from({ length: 10_000 }, (_, i) => i % 251);
 // OneDrive's download host: honours Range like the real one (206 + Content-Range,
 // 416 past the end) and answers 401 for download URLs listed in `expired`.
 function serveDownload(state, url, init) {
+  const { file } = state;
   state.downloads.push(init.headers.get("range"));
   const n = Number(new URL(url).searchParams.get("n"));
   if (state.expired.has(n)) return new Response("<html></html>", { status: 401, headers: { "Content-Type": "text/html" } });
   if (state.downloadStatus) return new Response("", { status: state.downloadStatus });
+  if (state.failNext > 0 && state.failNext--) return new Response("", { status: 503 });
   const common = { "Content-Type": "video/quicktime", "Accept-Ranges": "bytes", "Content-Disposition": 'attachment; filename="Call.mov"' };
   const range = /^bytes=(\d+)-(\d*)$/.exec(init.headers.get("range") ?? "");
-  if (!range) return new Response(FILE, { status: 200, headers: { ...common, "Content-Length": String(FILE.length) } });
+  if (!range) return new Response(file, { status: 200, headers: { ...common, "Content-Length": String(file.length) } });
   const start = Number(range[1]);
-  const end = Math.min(range[2] ? Number(range[2]) : FILE.length - 1, FILE.length - 1);
-  if (start >= FILE.length) return new Response("", { status: 416, headers: { "Content-Range": `bytes */${FILE.length}` } });
-  const body = init.method === "HEAD" ? null : FILE.slice(start, end + 1);
+  const end = Math.min(range[2] ? Number(range[2]) : file.length - 1, file.length - 1);
+  if (start >= file.length) return new Response("", { status: 416, headers: { "Content-Range": `bytes */${file.length}` } });
+  const body = init.method === "HEAD" ? null : file.slice(start, end + 1);
   return new Response(body, {
     status: 206,
-    headers: { ...common, "Content-Length": String(end - start + 1), "Content-Range": `bytes ${start}-${end}/${FILE.length}` },
+    headers: { ...common, "Content-Length": String(end - start + 1), "Content-Range": `bytes ${start}-${end}/${file.length}` },
   });
 }
 
 // OneDrive: a token endpoint, one share link that resolves (until `gone`) and
-// the download host it resolves to.
-function fakeOneDrive() {
-  const state = { gone: false, tokenCalls: 0, itemCalls: 0, rejectNextToken: false, expired: new Set(), downloadStatus: 0, downloads: [] };
+// the download host it resolves to, serving `file`.
+function fakeOneDrive(file = FILE) {
+  const state = { file, gone: false, tokenCalls: 0, itemCalls: 0, rejectNextToken: false, expired: new Set(), downloadStatus: 0, downloads: [] };
   const fetch = async (url, init = {}) => {
     if (url.startsWith("https://od.test/dl")) return serveDownload(state, url, init);
     if (url.startsWith("https://api-badgerp.svc.ms")) {
@@ -69,20 +73,19 @@ function fakeOneDrive() {
     if (state.gone) return new Response("{}", { status: 404 });
     assert.ok(url.includes(shareIdOf(LINK)));
     assert.match(init.headers.Authorization, /^Badger t\d+$/);
-    return Response.json({ name: "Call.mov", size: 42, "@content.downloadUrl": `https://od.test/dl?n=${state.itemCalls}` });
+    return Response.json({ name: "Call.mov", size: state.file.length, "@content.downloadUrl": `https://od.test/dl?n=${state.itemCalls}` });
   };
   return { state, fetch };
 }
 
-function setup({ now } = {}) {
-  const kv = fakeKv();
-  const onedrive = fakeOneDrive();
+function setup({ now, file, cache = null, kv = fakeKv() } = {}) {
+  const onedrive = fakeOneDrive(file);
   const env = {
     PAGES: kv,
     PUBLISH_KEY: KEY,
     ASSETS: { fetch: async (req) => new Response(`asset ${new URL(req.url).pathname}`, { headers: { "Content-Type": "text/html" } }) },
   };
-  const app = createApp({ fetch: onedrive.fetch, now });
+  const app = createApp({ fetch: onedrive.fetch, now, cache });
   const call = (method, path, { key, body, headers = {} } = {}) =>
     app.fetch(
       new Request(`https://mw.test${path}`, {
@@ -153,7 +156,9 @@ test("a Range request on the video gets 206 with exactly those bytes", async () 
     assert.equal(res.headers.get("Content-Disposition"), null, "the player gets a stream, not an attachment");
     assert.deepEqual(new Uint8Array(await res.arrayBuffer()), FILE.slice(start, end + 1));
   }
-  assert.deepEqual(onedrive.state.downloads, ["bytes=0-1", "bytes=5000-5999", "bytes=9990-"], "each range is asked of OneDrive as-is");
+  const [probe, ...asked] = onedrive.state.downloads;
+  assert.equal(probe, "bytes=0-65535","one look at the head: not an MP4, so no index-first view");
+  assert.deepEqual(asked, ["bytes=0-1", "bytes=5000-5999", "bytes=9990-"], "each range is asked of OneDrive as-is");
   assert.equal(onedrive.state.itemCalls, 1, "the download URL is resolved once and reused");
   const past = await call("GET", `/page/${id}/video`, { headers: { Range: "bytes=20000-" } });
   assert.equal(past.status, 416);
@@ -181,11 +186,113 @@ test("an expired download URL is replaced, and the seek still gets its bytes", a
 test("OneDrive failing gives a 502, not a broken stream", async () => {
   const { call, onedrive } = setup();
   const id = await publish(call);
+  await call("GET", `/page/${id}/video`, { headers: { Range: "bytes=0-1" } });
   onedrive.state.downloadStatus = 503;
   assert.equal((await call("GET", `/page/${id}/video`, { headers: { Range: "bytes=0-1" } })).status, 502);
   onedrive.state.downloadStatus = 0;
   onedrive.state.expired = new Set([1, 2]);
   assert.equal((await call("GET", `/page/${id}/video`, { headers: { Range: "bytes=0-1" } })).status, 502, "only one retry");
+});
+
+// SHARE-SEEK round 2: recordings keep their moov index at the end, so the
+// first jump waited 7–15 s for the player to find and read it. The Worker
+// serves them index first instead.
+test("an index-at-the-end video is served index first; every chunk offset still points at the same media bytes", async () => {
+  const { file, mdatStart, mdatEnd } = quicktime();
+  const { call } = setup({ file });
+  const id = await publish(call);
+  const res = await call("GET", `/page/${id}/video`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("Content-Length"), String(file.length));
+  const served = new Uint8Array(await res.arrayBuffer());
+  assert.deepEqual(boxes(served).map((b) => b.type), ["ftyp", "wide", "moov", "mdat"]);
+  const moovSize = file.length - mdatEnd;
+  const moov = served.subarray(mdatStart, mdatStart + moovSize);
+  const [oldTables, newTables] = [file.subarray(mdatEnd), moov].map((m) => [...chunkTable(m, "stco"), ...chunkTable(m, "co64")]);
+  newTables.forEach((at, i) => assert.deepEqual(served.subarray(at, at + 8), file.subarray(oldTables[i], oldTables[i] + 8)));
+  assert.deepEqual(served.subarray(mdatStart + moovSize), file.subarray(mdatStart, mdatEnd), "media data follows unchanged");
+});
+
+test("ranges of the index-first view return its exact bytes; OneDrive is only asked for media after the one index read", async () => {
+  const { file, mdatEnd } = quicktime();
+  const { call, onedrive } = setup({ file });
+  const id = await publish(call);
+  const whole = new Uint8Array(await (await call("GET", `/page/${id}/video`)).arrayBuffer());
+  const split = file.length - mdatEnd + 28;
+  onedrive.state.downloads = [];
+  for (const [range, start, end] of [["bytes=0-1", 0, 1], [`bytes=10-${split + 9}`, 10, split + 9], [`bytes=${split + 5}-${split + 99}`, split + 5, split + 99], ["bytes=-50", file.length - 50, file.length - 1]]) {
+    const res = await call("GET", `/page/${id}/video`, { headers: { Range: range } });
+    assert.equal(res.status, 206, range);
+    assert.equal(res.headers.get("Content-Range"), `bytes ${start}-${end}/${file.length}`, range);
+    assert.equal(res.headers.get("Content-Length"), String(end - start + 1), range);
+    assert.deepEqual(new Uint8Array(await res.arrayBuffer()), whole.slice(start, end + 1), range);
+  }
+  assert.deepEqual(onedrive.state.downloads, ["bytes=28-37", "bytes=33-127", `bytes=${mdatEnd - 50}-${mdatEnd - 1}`], "the head of the view comes from memory");
+  assert.equal((await call("GET", `/page/${id}/video`, { headers: { Range: `bytes=${file.length}-` } })).status, 416);
+  const head = await call("HEAD", `/page/${id}/video`, { headers: { Range: "bytes=0-99" } });
+  assert.equal(head.status, 206);
+  assert.equal(head.headers.get("Content-Length"), "100");
+});
+
+test("a fresh Worker instance takes the index from the edge cache instead of OneDrive", async () => {
+  const { file } = quicktime();
+  const stored = new Map();
+  const cache = {
+    match: async (req) => stored.get(req.url)?.clone(),
+    put: async (req, res) => void stored.set(req.url, res),
+    delete: async (req) => stored.delete(req.url),
+  };
+  const first = setup({ file, cache });
+  const id = await publish(first.call);
+  const viaFirst = new Uint8Array(await (await first.call("GET", `/page/${id}/video`, { headers: { Range: "bytes=0-199" } })).arrayBuffer());
+  assert.equal(first.onedrive.state.downloads.length, 2, "head + moov, once");
+  assert.ok([...stored.keys()].every((url) => !url.includes(LINK) && !url.includes("1drv")), "the share link isn't in the cache key");
+  const second = setup({ file, cache, kv: first.kv });
+  const viaSecond = new Uint8Array(await (await second.call("GET", `/page/${id}/video`, { headers: { Range: "bytes=0-199" } })).arrayBuffer());
+  assert.deepEqual(viaSecond, viaFirst);
+  assert.deepEqual(second.onedrive.state.downloads, [], "served from the cached index");
+  assert.equal(second.onedrive.state.itemCalls, 0, "without even looking the link up");
+});
+
+test("a file replaced under the same link drops the old index instead of serving it with the new media", async () => {
+  const { file, mdatStart } = quicktime();
+  const { call, onedrive } = setup({ file });
+  const id = await publish(call);
+  await call("GET", `/page/${id}/video`, { headers: { Range: "bytes=0-99" } });
+  const replaced = quicktime({ stco: [36, 40] }).file;
+  onedrive.state.file = replaced;
+  const res = await call("GET", `/page/${id}/video`, { headers: { Range: "bytes=-10" } });
+  assert.equal(res.status, 502, "the media read sees a different file size");
+  const again = await call("GET", `/page/${id}/video`);
+  const served = new Uint8Array(await again.arrayBuffer());
+  assert.equal(served.length, replaced.length);
+  assert.equal(new TextDecoder().decode(served.subarray(mdatStart + 4, mdatStart + 8)), "moov", "rebuilt for the new file");
+});
+
+// Regression: right after the round-2 deploy one request got the original
+// layout while the next got the index-first one; a player mixing the two
+// reads garbage. A failed index read is retried, then a 502, never a switch.
+test("a failed index read is retried and never answered with the original layout", async () => {
+  const { file, mdatStart } = quicktime();
+  const { call, onedrive } = setup({ file });
+  const id = await publish(call);
+  const typeAt = async (res) => new TextDecoder().decode((await res.arrayBuffer()).slice(4, 8));
+  const range = { headers: { Range: `bytes=${mdatStart}-${mdatStart + 7}` } };
+  onedrive.state.failNext = 2;
+  assert.equal((await call("GET", `/page/${id}/video`, range)).status, 502);
+  onedrive.state.failNext = 1;
+  const res = await call("GET", `/page/${id}/video`, range);
+  assert.equal(res.status, 206);
+  assert.equal(await typeAt(res), "moov");
+});
+
+test("an index-first file streams as it is", async () => {
+  const file = new Uint8Array([...box("ftyp", 12), ...box("moov", 40), ...box("mdat", 100)]);
+  const { call, onedrive } = setup({ file });
+  const id = await publish(call);
+  const res = await call("GET", `/page/${id}/video`, { headers: { Range: "bytes=20-29" } });
+  assert.deepEqual(new Uint8Array(await res.arrayBuffer()), file.slice(20, 30));
+  assert.equal(onedrive.state.downloads.at(-1), "bytes=20-29");
 });
 
 test("unknown, malformed and stopped ids all get the same 404", async () => {
