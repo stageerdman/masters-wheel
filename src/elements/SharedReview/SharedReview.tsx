@@ -6,6 +6,7 @@ import { Detail } from "@/elements/PerformanceReview/children/Detail/Detail";
 import { snapshotToRecord, type ShareSnapshot } from "@/lib/sharing/snapshot";
 import { visibleKinds } from "@/lib/sharing/readOnly";
 import { formatBytes } from "@/lib/onedrive/panelText";
+import { formatTimestamp } from "@/lib/transcript/formats";
 import { usePageSnapshot } from "./SharedReview.script";
 import position from "./SharedReview.position.module.css";
 import styles from "./SharedReview.styles.module.css";
@@ -38,6 +39,7 @@ export function SharedReview() {
 function Ready({ pageId, snapshot }: { pageId: string; snapshot: ShareSnapshot }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [jumpingTo, setJumpingTo] = useState<number | null>(null);
   const record = useMemo(() => snapshotToRecord(snapshot, pageId), [snapshot, pageId]);
   const kinds = visibleKinds(record);
   const base = `/page/${encodeURIComponent(pageId)}`;
@@ -47,13 +49,18 @@ function Ready({ pageId, snapshot }: { pageId: string; snapshot: ShareSnapshot }
     document.title = record.title;
   }, [record.title]);
 
+  // A first jump into a long shared call can take a few seconds (the player
+  // reads the index, then OneDrive answers each media read in ~0.5 s), and
+  // the native scrubber shows 0:00 until then. Say where it's going.
   function seek(seconds: number) {
     const video = videoRef.current;
     if (!video) return;
+    setJumpingTo(seconds);
     video.currentTime = seconds;
     video.scrollIntoView({ block: "nearest" });
-    void video.play();
+    video.play().catch(() => setJumpingTo(null));
   }
+  const jumped = () => setJumpingTo(null);
 
   // One Download, placed twice: in the title row on desktop, under the video
   // on a phone (SPEC Part 2). CSS shows exactly one of them.
@@ -82,8 +89,22 @@ function Ready({ pageId, snapshot }: { pageId: string; snapshot: ShareSnapshot }
           onRequestVideoUpload={noop}
           titleAction={downloadLink(position.downloadDesktop)}
           readOnly
-          mediaProps={{ preload: "metadata", controlsList: "nodownload", onError: () => setVideoFailed(true) }}
+          mediaProps={{
+            preload: "metadata",
+            controlsList: "nodownload",
+            onError: () => {
+              setVideoFailed(true);
+              jumped();
+            },
+            onPlaying: jumped,
+            onPause: jumped,
+          }}
         />
+        {jumpingTo !== null && hasVideo && (
+          <p className={`${styles.notice} ${position.notice}`} role="status" data-construction>
+            Jumping to {formatTimestamp(jumpingTo)}…
+          </p>
+        )}
         {downloadLink(position.downloadPhone)}
         {snapshot.video !== null && videoFailed && (
           <p className={`${styles.notice} ${position.notice}`} role="status" data-construction>
