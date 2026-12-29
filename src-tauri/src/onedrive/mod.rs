@@ -20,6 +20,8 @@ mod error;
 mod graph;
 pub mod link;
 #[cfg(test)]
+mod folder_spike;
+#[cfg(test)]
 mod link_spike;
 mod loopback;
 mod pkce;
