@@ -4,6 +4,11 @@
 // (and register it in FORMAT_PARSERS) when a new transcript tool's output
 // needs support — the dispatch in index.ts doesn't change.
 
+import { parseCallNotes } from "./callNotes.ts";
+import { parseTimestampToSeconds } from "./timestamp.ts";
+
+export { formatTimestamp, parseTimestampToSeconds } from "./timestamp.ts";
+
 export type TranscriptMetaField = { key: string; value: string };
 
 export type TranscriptEntry = {
@@ -19,32 +24,14 @@ export type TranscriptEntry = {
 export type ParsedTranscript = {
   meta: TranscriptMetaField[];
   entries: TranscriptEntry[];
+  // The call's written summary, when the source had one (call notes).
+  summary?: string | null;
 };
 
-export function parseTimestampToSeconds(raw: string): number | null {
-  const parts = raw.trim().split(":");
-  if (parts.length === 0 || parts.length > 3) return null;
-  const numbers = parts.map((part) => Number(part));
-  if (numbers.some((value) => Number.isNaN(value))) return null;
-  let seconds = 0;
-  for (const value of numbers) {
-    seconds = seconds * 60 + value;
-  }
-  return seconds;
-}
-
-// Canonical mm:ss (or h:mm:ss past the one-hour mark) display — the
-// "standardized version" every transcript gets rewritten to on import,
-// regardless of how its source tool formatted timestamps. Lives here (not
-// index.ts) so node-tested modules can import it with a relative path.
-export function formatTimestamp(totalSeconds: number): string {
-  const whole = Math.max(0, Math.round(totalSeconds));
-  const hours = Math.floor(whole / 3600);
-  const minutes = Math.floor((whole % 3600) / 60);
-  const seconds = whole % 60;
-  const mm = String(minutes).padStart(2, "0");
-  const ss = String(seconds).padStart(2, "0");
-  return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
+// Text above the first speaker header in our canonical file is the call
+// summary, under a `## Summary` heading (see serializeTranscript).
+function readCanonicalSummary(preamble: string): string | null {
+  return preamble.replace(/^#{1,6}[^\n]*\n?/, "").trim() || null;
 }
 
 function parseFrontmatter(raw: string): { meta: TranscriptMetaField[]; body: string } | null {
@@ -93,7 +80,8 @@ function parseV1(raw: string): ParsedTranscript | null {
   }
   if (entries.length === 0) return null;
 
-  return { meta, entries };
+  const summary = readCanonicalSummary(body.slice(0, headers[0].index).trim());
+  return summary ? { meta, entries, summary } : { meta, entries };
 }
 
 // ~/dev/transcriber's single-speaker output (see its dialogue.py
@@ -176,10 +164,12 @@ function parseFathom(raw: string): ParsedTranscript | null {
 }
 
 // Order matters: v1 (our own canonical shape) first, since it's the
-// strictest; Fathom's looser line-based shape next; the untimed-paragraph
-// fallback last, since any frontmatter'd text would satisfy it.
+// strictest; Markdown call notes (`**[m:ss] Name:**` lines) next; Fathom's
+// looser line-based shape after; the untimed-paragraph fallback last, since
+// any frontmatter'd text would satisfy it.
 export const FORMAT_PARSERS: Array<(raw: string) => ParsedTranscript | null> = [
   parseV1,
+  parseCallNotes,
   parseFathom,
   parseUntimedParagraphs,
 ];

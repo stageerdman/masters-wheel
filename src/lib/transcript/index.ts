@@ -27,7 +27,8 @@ export function serializeTranscript(parsed: ParsedTranscript): string {
         : `**${entry.speaker}** [${formatTimestamp(entry.seconds)}]\n${entry.text}`
     )
     .join("\n\n");
-  return `---\n${frontmatter}\n---\n\n${body}\n`;
+  const summary = parsed.summary ? `## Summary\n\n${parsed.summary}\n\n` : "";
+  return `---\n${frontmatter}\n---\n\n${summary}${body}\n`;
 }
 
 // The one import step every "upload a transcript" entry point shares
