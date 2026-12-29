@@ -96,6 +96,11 @@ impl Engine {
     pub fn take_job(&mut self, now: u64, disk: Option<DiskSpace>) -> Option<Job> {
         let job = self.plan(now, disk)?;
         self.claim(&job.key);
+        // These run for many minutes and only report when done; without a
+        // start line the log looks stalled meanwhile.
+        if matches!(job.step, Step::Download | Step::Encode) {
+            log::info!(target: "storage", "[{}] {:?} started ({} bytes)", job.key, job.step, job.video.size);
+        }
         Some(job)
     }
 
