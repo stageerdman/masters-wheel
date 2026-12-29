@@ -1,0 +1,17 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+}
+
+.label {
+  margin: 0;
+}
+
+.text {
+  margin: 0;
+  line-height: 1.45;
+}

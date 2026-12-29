@@ -11,6 +11,7 @@ import { SpeakerTranscript } from "@/elements/SpeakerTranscript/SpeakerTranscrip
 import { TranscriptEmptyState } from "./children/TranscriptEmptyState/TranscriptEmptyState";
 import { TranscriptGenerating } from "./children/TranscriptGenerating/TranscriptGenerating";
 import { SpeakerContextMenu } from "./children/SpeakerContextMenu/SpeakerContextMenu";
+import { TranscriptSummary } from "./children/TranscriptSummary/TranscriptSummary";
 import position from "./Transcript.position.module.css";
 import styles from "./Transcript.styles.module.css";
 
@@ -135,9 +136,12 @@ export function Transcript({
     if (confirmed) onRequestGenerate();
   }
 
+  const summary = parsed.summary ? <TranscriptSummary summary={parsed.summary} /> : null;
+
   if (readOnly) {
     return (
       <div className={`${styles.root} ${position.root}`} data-construction>
+        {summary}
         <SpeakerTranscript entries={parsed.entries} onSeek={onSeek} onLineContextMenu={() => {}} />
       </div>
     );
@@ -168,6 +172,7 @@ export function Transcript({
           ⟳
         </button>
       </div>
+      {summary}
       <SpeakerTranscript
         entries={parsed.entries}
         onSeek={onSeek}

@@ -14,7 +14,7 @@ const MONTH_STEMS: Array<[number, string[]]> = [
   [4, ["apr", "dub"]],
   [5, ["may", "maj", "mai", "kvet"]],
   [7, ["jul", "cervenc"]],
-  [6, ["jun", "cerven"]],
+  [6, ["jun", "cerven", "cervn"]],
   [8, ["aug", "srp"]],
   [9, ["sep", "zari"]],
   [10, ["oct", "okt", "rij"]],
