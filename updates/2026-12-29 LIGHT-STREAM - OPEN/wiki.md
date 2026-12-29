@@ -54,15 +54,45 @@ local original was offloaded.
 | **Petr, ~2 h, lighter copy (`Tr7VfFZwffbaRjV8aBuu7w`)**, run 1 | 5 | 46.0 | **5.9** | **3.0** | 0.6 |
 | same, run 2 | 5 | 28.0 | **7.1** | **3.9** | 0.6 |
 | same | 50 | 8.1 | 3.1 | 1.4 | 0.6 |
+| **Tim, 27 min, lighter copy (`UU4g0UO4xcGsO5vFKAhouw`)**, run 1 | 5 | 33.4 | **4.9** | **4.0** | 0.6 |
+| same, run 2 | 5 | 8.5 | **7.9** | **7.9** | 0.6 |
 
-Jumps on the live page went from ~50 s to 3–7 s. Start is still slow for
-this 2-hour call, and it follows bandwidth (8 s at 50 Mbit/s): the browser
+Jumps on both live pages went from ~50 s to 3–8 s. Start is still slow for
+the 2-hour call, and it follows bandwidth (8 s at 50 Mbit/s): the browser
 first loads the whole faststart index, which is tens of MB for 2 h. A
-fragmented MP4 would remove that wait (follow-up, not done here).
+fragmented MP4 would remove that wait (follow-up, not done here). Start
+also varies a lot run to run (Tim 33 s, then 8.5 s): OneDrive's first
+answer to the share download is slow some of the time.
 
-Tim's conversion didn't finish in this run: the first download try ended
-"downloaded size doesn't match OneDrive's" with no sizes. The message now
-names both sizes; the app retries by itself.
+Tim's call: original 2,110,490,936 bytes, encoded 01:08:54–01:28:25 log
+time (download ~15 min, encode ~4 min), lighter copy 385,833,629 bytes
+(18 %), confirmed 01:35:50. Receipt keeps `sourceSize` 2,110,490,936,
+`convert` is false, and the item id is unchanged
+(`…!s45c18130351940c1ba84e46279d3d18f`): the upload went to the original's
+own path with `conflictBehavior: replace`, so the item that held 2.11 GB now
+holds the 385 MB copy.
+
+#### Why Tim looked stalled (it wasn't)
+From `logs/app.log`: Tim's first download failed at 00:23:47 (size
+mismatch) with a retry in 10 s. The engine runs one job at a time, so
+Petr's whole job went first (download, encode, upload, offload:
+00:24–01:08:54). Tim's retry download then ran 01:08:54–01:24:27. The
+Download step logged nothing until it finished, so for 15 minutes the log
+looked dead. The engine was working the whole time; no wake-up bug. Fix:
+the engine now logs "Download started (N bytes)" / "Encode started" when a
+long step begins (`engine.rs` `take_job`).
+
+#### Does each folder hold only the lighter copy?
+The cloud path comes from the video record alone (`layout.rs`
+`cloud_path`: `<space>/Performance Reviews/<yyyy-mm>/<record>.<ext>`), and
+the upload replaces whatever is at that path, so one video can only ever
+have one file in OneDrive. Tim: same item id, new size (above). Petr: new
+item id at the same path, meaning OneDrive swapped the item out.
+`src-tauri/src/onedrive/folder_spike.rs` lists the folders for real
+(`SPIKE_FOLDERS=… npm run test:rust -- folder_spike -- --ignored
+--nocapture`); its result is below if it ran. Note: OneDrive keeps
+earlier versions of a replaced file in its version history; those may
+count toward the storage quota until OneDrive trims them.
 
 What held the live run up:
 1. macOS Keychain: the app is ad-hoc signed, so each rebuild is a "new"
