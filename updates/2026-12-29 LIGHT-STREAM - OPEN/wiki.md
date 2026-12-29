@@ -39,19 +39,39 @@ plays 0.5 s past where it landed; cut off at 120 s.
 | Original, index first, from this Mac | 52.0 | > 120 | 49.4 | > 120 |
 | **Lighter copy (VT 3 Mbit/s), from this Mac** | **4.3** | **1.6** | **1.6** | **0.6** |
 
-Live "after": NOT MEASURED YET, blocked on the user. The current build
-(commit 2e77ef8) was installed with Start on 2026-12-29 02:53 local; its
-log ends at "reading the sign-in from the Keychain", and the user didn't
-answer the "Always Allow" request (about 50 min on 7f424e4, then 30 min
-on 2e77ef8). Both shared videos are still marked for conversion
-(`convert: true` in the ledger), so OneDrive still holds the 2.11 GB and
-1.73 GB originals. The conversion starts once macOS Keychain access is
-allowed for the installed build: it
-downloads the original, encodes it, and replaces the file in OneDrive at
-the same path. Re-measure then with
-`node spike/throttled-seek.mjs live UU4g0UO4xcGsO5vFKAhouw`. Expect about
-the local lighter-copy row plus OneDrive's ~0.4–0.5 s round trips
-(SHARE-SEEK).
+### Live, after the app converted a shared video (build 2e77ef8)
+The second shared call (Petr, ~2 h, original 1,731,032,769 bytes): the app
+downloaded the original from OneDrive, encoded it (≈ 18 min on this Mac),
+uploaded only the lighter copy (1,021,855,367 bytes, 59 %; this call's
+original is already low-bitrate, so it shrinks less than the 27-min one)
+and confirmed it. The ledger receipt keeps `source_size` 1,731,032,769; the
+share followed the new item on its own (`shares.json` itemId), and the
+local original was offloaded.
+
+| Live share page | Mbit/s | Start | Jump new 50 % | Jump new 80 % | Jump loaded |
+|---|---|---|---|---|---|
+| Tim, 27 min, still the original (`UU4g0UO4xcGsO5vFKAhouw`) | 5 | 59.2 | 54.1 | 51.3 | 0.6 |
+| **Petr, ~2 h, lighter copy (`Tr7VfFZwffbaRjV8aBuu7w`)**, run 1 | 5 | 46.0 | **5.9** | **3.0** | 0.6 |
+| same, run 2 | 5 | 28.0 | **7.1** | **3.9** | 0.6 |
+| same | 50 | 8.1 | 3.1 | 1.4 | 0.6 |
+
+Jumps on the live page went from ~50 s to 3–7 s. Start is still slow for
+this 2-hour call, and it follows bandwidth (8 s at 50 Mbit/s): the browser
+first loads the whole faststart index, which is tens of MB for 2 h. A
+fragmented MP4 would remove that wait (follow-up, not done here).
+
+Tim's conversion didn't finish in this run: the first download try ended
+"downloaded size doesn't match OneDrive's" with no sizes. The message now
+names both sizes; the app retries by itself.
+
+What held the live run up:
+1. macOS Keychain: the app is ad-hoc signed, so each rebuild is a "new"
+   app and macOS asks for Keychain access again ("Always Allow"). A stable
+   signing identity would end that.
+2. Disk: in Always in cloud, a video only comes home with more than 1 GB
+   left after it (room.rs). The Mac had 224 MB free (my own spike mp4s);
+   with those deleted the download started after a relaunch. The engine
+   doesn't re-plan when disk space frees up by itself until it's next woken.
 
 The original needs ~10 Mbit/s just to play, so on 5 Mbit/s it never builds
 a buffer: every jump waits for tens of seconds and playback keeps

@@ -182,11 +182,13 @@ fn download(v: &Video, cloud: &dyn Cloud, ctx: &Context) -> CloudResult<Outcome>
         let _ = std::fs::remove_file(&part);
     }
     cloud.download(&receipt.item_id, &part)?;
-    if local::file_size(&part) == Some(receipt.size) {
+    let got = local::file_size(&part);
+    if got == Some(receipt.size) {
         return Ok(Outcome::Downloaded);
     }
     let _ = std::fs::remove_file(&part);
-    Err(CloudError::Transient("downloaded size doesn't match OneDrive's".into()))
+    let got = got.map_or("nothing".into(), |size| format!("{size} bytes"));
+    Err(CloudError::Transient(format!("downloaded size doesn't match OneDrive's: got {got}, expected {}", receipt.size)))
 }
 
 fn delete(v: &Video, cloud: &dyn Cloud) -> CloudResult<Outcome> {
