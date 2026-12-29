@@ -90,7 +90,10 @@ have one file in OneDrive. Tim: same item id, new size (above). Petr: new
 item id at the same path, meaning OneDrive swapped the item out.
 `src-tauri/src/onedrive/folder_spike.rs` lists the folders for real
 (`SPIKE_FOLDERS=… npm run test:rust -- folder_spike -- --ignored
---nocapture`); its result is below if it ran. Note: OneDrive keeps
+--nocapture`). It has not run yet: the test binary is a new program to
+macOS, so it waits on a Keychain prompt for the OneDrive sign-in, and two
+tries (01:40, 01:45 log time) timed out with nobody there to click Allow.
+Until it runs, the proof is the fixed path plus replace-on-upload above. Note: OneDrive keeps
 earlier versions of a replaced file in its version history; those may
 count toward the storage quota until OneDrive trims them.
 
