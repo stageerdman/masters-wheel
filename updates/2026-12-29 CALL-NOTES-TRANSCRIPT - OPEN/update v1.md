@@ -42,7 +42,11 @@ share page all read that file — so the summary travels with it.
    speakers, summary and timestamp jumps. Push.
 
 ## Status
-- [ ] Phase 1
-- [ ] Phase 2
-- [ ] Phase 3
-- [ ] Phase 4
+- [x] Phase 1 — 12 tests in `callNotes.test.mjs`; all 214 JS + 176 Rust tests pass.
+- [x] Phase 2
+- [x] Phase 3 — `Transcript/children/TranscriptSummary`.
+- [~] Phase 4 — the app Start opens builds and installs cleanly with this
+  change. The import click, summary display and line-jump were not
+  click-verified (no way to drive the native file dialog from here); the
+  jump reuses the unchanged `SpeakerTranscript` seek with each line's start
+  time, which the parser tests cover.

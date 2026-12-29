@@ -502,6 +502,12 @@ between the two lists. Each page gets its own section as pages get added.
       our own format (frontmatter + `**Speaker** [mm:ss]` blocks) and
       Fathom's plain-text transcript (`m:ss - Speaker (Company)` lines,
       optional title/VIEW RECORDING preamble), converted on import.
+      Also Markdown call notes (2026-12-29: `# title — date`,
+      `**Owner · 33:16**`, a summary section, then `**[m:ss] Name:** text`
+      lines; sections found by structure, so any heading language works).
+      The summary is kept as a `## Summary` block in `transcript.md` (so the
+      AI, scorecard, Victory Wall and share page all see it) and shown above
+      the lines; the owner name picks the salesperson.
       Importing never overwrites the existing `transcript.md` until the
       new one has parsed. Imported transcripts are
       rewritten to one canonical, standardized timestamp format on disk.
