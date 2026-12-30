@@ -30,7 +30,8 @@ import {
   type SessionSummary,
   type StoredClipMeta,
 } from "@/lib/training";
-import { explainUnrecognizedTranscript, serializeTranscript, toCanonicalTranscript } from "@/lib/transcript";
+import { serializeTranscript } from "@/lib/transcript";
+import { transcriptFromFile, transcriptFromText, type TranscriptImport } from "@/lib/transcript/importTranscript";
 import {
   emptyFrameDrillsState,
   frameDrillsStateToMeta,
@@ -798,15 +799,15 @@ export function useTrainingRoomData() {
   // An uploaded transcript has no real per-word timings (LyricsTranscript
   // falls back to spreading words evenly across each line) and no diarize
   // choice — Regenerate then just uses the plain, non-diarized one.
-  const importTranscriptText = useCallback(
-    (raw: string) => {
+  const saveImportedTranscript = useCallback(
+    (result: TranscriptImport) => {
       if (!transcriptUploadTarget) return;
       const { sessionId, fileId } = transcriptUploadTarget;
-      const canonical = toCanonicalTranscript(raw);
-      if (!canonical) {
-        setTranscriptUploadError(explainUnrecognizedTranscript(raw));
+      if (!result.ok) {
+        setTranscriptUploadError(result.error);
         return;
       }
+      const { canonical } = result;
       setSessions((prev) =>
         prev.map((candidate) => {
           if (candidate.id !== sessionId || !candidate.learning) return candidate;
@@ -824,20 +825,18 @@ export function useTrainingRoomData() {
     [transcriptUploadTarget, writeNow]
   );
 
+  const importTranscriptText = useCallback(
+    (raw: string) => saveImportedTranscript(transcriptFromText(raw)),
+    [saveImportedTranscript]
+  );
+
   const importTranscriptFile = useCallback(
     async (path: string) => {
       if (!transcriptUploadTarget) return;
-      let raw: string;
-      try {
-        raw = await readTranscriptFile(transcriptUploadTarget.sessionId, path);
-      } catch (error) {
-        console.error("Failed to read transcript file:", path, error);
-        setTranscriptUploadError("Couldn't read that file.");
-        return;
-      }
-      importTranscriptText(raw);
+      const { sessionId } = transcriptUploadTarget;
+      saveImportedTranscript(await transcriptFromFile(path, (source) => readTranscriptFile(sessionId, source)));
     },
-    [transcriptUploadTarget, importTranscriptText]
+    [transcriptUploadTarget, saveImportedTranscript]
   );
 
   const onTranscriptFileDrop = useCallback(

@@ -8,7 +8,6 @@ import { FORMAT_PARSERS, formatTimestamp, type ParsedTranscript, type Transcript
 
 export type { ParsedTranscript, TranscriptEntry, TranscriptMetaField } from "./formats";
 export { formatTimestamp, parseTimestampToSeconds, UNLABELED_SPEAKER } from "./formats";
-export { explainUnrecognizedTranscript } from "./unrecognized";
 
 export function parseTranscript(raw: string): ParsedTranscript | null {
   for (const parse of FORMAT_PARSERS) {
@@ -30,15 +29,6 @@ export function serializeTranscript(parsed: ParsedTranscript): string {
     .join("\n\n");
   const summary = parsed.summary ? `## Summary\n\n${parsed.summary}\n\n` : "";
   return `---\n${frontmatter}\n---\n\n${summary}${body}\n`;
-}
-
-// The one import step every "upload a transcript" entry point shares
-// (Performance Review's record, a Training Room Learning file): any
-// supported source shape — our own, or Fathom's — in, our canonical
-// on-disk text out. `null` means no known parser recognized it.
-export function toCanonicalTranscript(raw: string): string | null {
-  const parsed = parseTranscript(raw);
-  return parsed ? serializeTranscript(parsed) : null;
 }
 
 // Which entry is playing at `time` — the last timed entry that has

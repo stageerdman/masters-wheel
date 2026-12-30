@@ -35,13 +35,8 @@ import {
   type RecordMetaFields,
   type RecordSummary,
 } from "@/lib/records";
-import {
-  explainUnrecognizedTranscript,
-  parseTranscript,
-  renameSpeaker,
-  serializeTranscript,
-  toCanonicalTranscript,
-} from "@/lib/transcript";
+import { parseTranscript, renameSpeaker, serializeTranscript } from "@/lib/transcript";
+import { transcriptFromFile, transcriptFromText, type TranscriptImport } from "@/lib/transcript/importTranscript";
 import { generateScorecard as generateRealScorecard } from "@/lib/scorecard/generate";
 import type { Scorecard } from "@/lib/scorecard";
 import { generateQuestionAnalysis as generateRealQuestionAnalysis } from "@/lib/questionAnalysis/generate";
@@ -422,18 +417,15 @@ export function usePerformanceReviewData() {
   // shape so timestamps always end up standardized regardless of which
   // tool produced the source file. An unrecognized file surfaces an error
   // in the upload modal instead of silently keeping a bad transcript.md.
-  // Both upload modes (a picked/dropped file, or pasted text) land here
-  // with the raw text — any supported shape (ours, Fathom's) gets rewritten
-  // to the canonical on-disk transcript.md.
-  const applyImportedTranscript = useCallback(
-    async (raw: string) => {
-      if (!selectedId) return;
-      const id = selectedId;
-      const canonical = toCanonicalTranscript(raw);
-      if (!canonical) {
-        setTranscriptUploadError(explainUnrecognizedTranscript(raw));
+  // Both upload modes (a picked/dropped file, or pasted text) land here via
+  // src/lib/transcript/importTranscript.
+  const saveImportedTranscript = useCallback(
+    async (id: string, result: TranscriptImport) => {
+      if (!result.ok) {
+        setTranscriptUploadError(result.error);
         return;
       }
+      const { canonical } = result;
       try {
         await writeTranscript(id, canonical);
         setTranscripts((prev) => ({ ...prev, [id]: canonical }));
@@ -444,23 +436,23 @@ export function usePerformanceReviewData() {
         setTranscriptUploadError("Couldn't save that transcript.");
       }
     },
-    [selectedId]
+    []
+  );
+
+  const importTranscriptText = useCallback(
+    async (raw: string) => {
+      if (selectedId) await saveImportedTranscript(selectedId, transcriptFromText(raw));
+    },
+    [selectedId, saveImportedTranscript]
   );
 
   const importTranscript = useCallback(
     async (sourcePath: string) => {
       if (!selectedId) return;
-      let raw: string;
-      try {
-        raw = await importTranscriptFile(selectedId, sourcePath);
-      } catch (error) {
-        console.error("Failed to import transcript:", selectedId, error);
-        setTranscriptUploadError("Couldn't read that file.");
-        return;
-      }
-      await applyImportedTranscript(raw);
+      const id = selectedId;
+      await saveImportedTranscript(id, await transcriptFromFile(sourcePath, (path) => importTranscriptFile(id, path)));
     },
-    [selectedId, applyImportedTranscript]
+    [selectedId, saveImportedTranscript]
   );
 
   // Opens Generate Transcript with the selected record's hero file's real
@@ -898,7 +890,7 @@ export function usePerformanceReviewData() {
     openTranscriptUpload,
     closeTranscriptUpload,
     importTranscript,
-    importTranscriptText: applyImportedTranscript,
+    importTranscriptText,
     isGenerateTranscriptOpen,
     generateTranscriptSourcePath,
     generateTranscriptRecordId,
