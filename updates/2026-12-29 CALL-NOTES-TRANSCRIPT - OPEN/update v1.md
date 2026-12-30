@@ -17,8 +17,8 @@ heading language:
 
 ## Where transcripts come in today
 Every upload (Performance Review's upload modal: file, drop or paste; Training
-Room's Learning file) goes through `toCanonicalTranscript` in
-`src/lib/transcript/index.ts`, which tries the parsers in
+Room's Learning file) goes through `transcriptFromText` / `transcriptFromFile` in
+`src/lib/transcript/importTranscript.ts`, which tries the parsers in
 `src/lib/transcript/formats.ts` and writes canonical `transcript.md`. The
 scorecard, question analysis, client card, Victory Wall, the MCP tools and the
 share page all read that file — so the summary travels with it.
