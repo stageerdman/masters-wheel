@@ -4,6 +4,8 @@ import { test } from "node:test";
 import { FORMAT_PARSERS } from "./formats.ts";
 import { parseCallDate } from "./callDate.ts";
 import { findSalesperson } from "./callNotes.ts";
+import { explainUnrecognizedTranscript } from "./unrecognized.ts";
+import { readFileSync } from "node:fs";
 
 function parse(raw) {
   for (const p of FORMAT_PARSERS) {
@@ -119,6 +121,41 @@ test("canonical file keeps the summary: v1 with a ## Summary block", () => {
   const parsed = parse(canonical);
   assert.equal(parsed.summary, "Short summary.");
   assert.deepEqual(parsed.entries, [{ speaker: "Martin Hladeček", seconds: 27, text: "Dobrý deň." }]);
+});
+
+// Regression: this real .txt export (plain `[m:ss] Name: text` lines, no
+// headings, no bold) was refused as "not supported".
+const clientResistance = readFileSync(
+  new URL("../../../test-fixtures/client-resistance-txt/client-resistance.txt", import.meta.url),
+  "utf8"
+);
+
+test("plain .txt call notes: the Client Resistance file imports with both speakers, timed", () => {
+  const parsed = parse(clientResistance);
+  assert.equal(parsed.entries.length, 89);
+  assert.deepEqual([...new Set(parsed.entries.map((e) => e.speaker))], ["Martin Hladeček", "Gabriela"]);
+  assert.deepEqual(parsed.entries[0], { speaker: "Martin Hladeček", seconds: 50, text: "Ant." });
+  assert.deepEqual(parsed.entries.at(-1), { speaker: "Martin Hladeček", seconds: 18 * 60 + 49, text: "Zatím, ahoj." });
+  assert.ok(parsed.entries.every((e) => e.seconds !== null));
+});
+
+test("plain .txt call notes: a colon in the spoken text stays text; CRLF, BOM and h:mm:ss read", () => {
+  const raw = "﻿[0:05] Jane Doe: Agenda: pricing.\r\n[1:02:03] Bob: Ok.\r\n";
+  assert.deepEqual(parse(raw).entries, [
+    { speaker: "Jane Doe", seconds: 5, text: "Agenda: pricing." },
+    { speaker: "Bob", seconds: 3723, text: "Ok." },
+  ]);
+});
+
+test("plain .txt call notes: a summary section above the lines is kept", () => {
+  const raw = "## Summary\nThey talked price.\n\n## Transcript\n[0:05] Jane: Hi.\n";
+  assert.equal(parse(raw).summary, "They talked price.");
+});
+
+test("unrecognized transcripts say why", () => {
+  assert.match(explainUnrecognizedTranscript("\u0000[\u00000\u0000:"), /UTF-8/);
+  assert.match(explainUnrecognizedTranscript("  \n"), /empty/);
+  assert.match(explainUnrecognizedTranscript("Just some notes."), /timestamped speaker lines/);
 });
 
 test("existing formats are not taken by the call-notes parser", () => {

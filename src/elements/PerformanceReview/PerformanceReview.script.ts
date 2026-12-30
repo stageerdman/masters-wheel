@@ -35,7 +35,13 @@ import {
   type RecordMetaFields,
   type RecordSummary,
 } from "@/lib/records";
-import { parseTranscript, renameSpeaker, serializeTranscript, toCanonicalTranscript } from "@/lib/transcript";
+import {
+  explainUnrecognizedTranscript,
+  parseTranscript,
+  renameSpeaker,
+  serializeTranscript,
+  toCanonicalTranscript,
+} from "@/lib/transcript";
 import { generateScorecard as generateRealScorecard } from "@/lib/scorecard/generate";
 import type { Scorecard } from "@/lib/scorecard";
 import { generateQuestionAnalysis as generateRealQuestionAnalysis } from "@/lib/questionAnalysis/generate";
@@ -425,7 +431,7 @@ export function usePerformanceReviewData() {
       const id = selectedId;
       const canonical = toCanonicalTranscript(raw);
       if (!canonical) {
-        setTranscriptUploadError("That doesn't look like a supported transcript yet.");
+        setTranscriptUploadError(explainUnrecognizedTranscript(raw));
         return;
       }
       try {

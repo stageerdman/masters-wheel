@@ -1,0 +1,89 @@
+[0:50] Martin Hladeček: Ant.
+[0:58] Martin Hladeček: No, to jsou vždycky zprávy.
+[1:02] Martin Hladeček: Ehm, ahoj, ehm,
+[2:31] Martin Hladeček: mrán.
+[5:27] Gabriela: Zdravím.
+[5:29] Martin Hladeček: Ahoj, ahoj, slyšíme. Vidíme, fungujeme.
+[5:32] Gabriela: Jo.
+[5:34] Martin Hladeček: Výborně, paráda, paráda, paráda.
+[5:38] Martin Hladeček: Funguje.
+[5:39] Gabriela: Položimu.
+[5:40] Martin Hladeček: Ne.
+[5:41] Gabriela: Lebo, Já mám takovou hlupou vychytávku, že mám kameru dole. Ani horec.
+[5:46] Martin Hladeček: Hm.
+[5:48] Gabriela: No to potom tak hlupový zera.
+[5:52] Martin Hladeček: V pohodě. Hele, budeme. Budeme hlavně povídat, takže. Takže nemusíš úplně vidět. Nebudu ti nic promítat, když už jsme tady u toho takhle, abych ti dal tu představu, jak to dneska bude probíhat,
+[6:04] Martin Hladeček: Tak já se tě na začátku zeptám na pár otázek, abych vlastně pochopil, v jaké situaci se teď ty nacházíš? Hlavně kam se chceš dostat, Co ti v tom brání a tak, a na základě toho já zjistím, jestli my ti dokážeme pomoct tím, co děláme. A pokud uvidím že dokážeme a bude ti to dávat smysl, tak ti ukážou na konci, jak bysme to společně řešili
+[6:22] Martin Hladeček: a budem se do toho moc rovnou pustit a. Pokud naopak zjistím, a uvidím že, to pro tebe vhodný není. Tak ti to na rovinu řeknu a zkusíme tě nasměrovat někam, co nejlépe dává takhle smysl.
+[6:33] Gabriela: Dává.
+[6:34] Martin Hladeček: Výborně, ty jsi byla u nás na workshop. U. Je to tak?
+[6:38] Gabriela: Eh Takto a k možom. Tak já si tuto prevezmem Tak trošku Ten ten úvod, že? Já mám celou initialpdfinitial metodu zakoupenou už rok. Eh, tento úvodný hovor. Som malá.
+[6:53] Martin Hladeček: Mhm.
+[6:53] Gabriela: Predrokom zrovna keď som bola na Bali. A tím, že sa prvýkrát, mě uskutečnil. Druhýkrát mě uskutečnil Neviem z Ňákých
+[7:04] Gabriela: tam Dvo vodou z druhej strany. Tak som to nechala celé. Tak, eh, vo všeobecnosti, workshop, som si pozrala samozrejme a všetko viem, o čo jde?
+[7:13] Martin Hladeček: Ehm.
+[7:13] Gabriela: Mám v podstatě ten úplně základní kurz. Bez jakýchkolo kolovek. Nadstaveb mám vytvořený je Book. Mám vytvořenou profitzónu. Mám vytvorený Strip. Mám vytvorené všetko. Akorát, eh. Profitzóna mi na tolko hapruje, že som si to všetko vytvářela sama bez nějakých šablon bez té šetkého,
+[7:38] Gabriela: že nemám odvahu dát to vom Na kolko mi to tam furt rozhasí. Tie stránky. Čo som sa rozpraval Bo, však piatok mi volala Nějaká baba od vás. Tak som to sňo, tiež konzultovala. A ona hovoria, že či som zkúšala technickou podporu. Profitzóny Nezkúšala priznám sa
+[7:58] Gabriela: nemala Som na to, keďo. Já to většinou robím po nociách tak. Asi neviem po noc komu. Sa kde, dovoláš alebo? Eh, Keď, som to Zkúšala Písať do chatú priamo V té pdfinitial metro Dětek Som Odpovědně dostala takže. Som Využila možnost tejto konzultácie práve na to eh čí V v tomto mojom akože postupe už kde som má smysl, si doplácať Vlastně tu nadstavbu. A langenglishinitialgtainitiallangenglish. Agenti. Stojá za to,
+[8:34] Gabriela: ať ji Vůbec Celá profitzóna stojí za to, ať ji to nedá. Cse z ňákou úplně Neplak.
+[8:41] Martin Hladeček: Rozumím, teda. Ty jsi říkala, že už máš spoustu věcí, že? Už vlastně to děsi. A zároveň jsi i zmiňovala, že ti to hapruje, že? To není úplně ono. Ehm, jaké vlastně další Ještě výsledky ti to přineslo? Viděla jsi už z toho něco, Nebo jsi to vůbec vůbec.
+[8:55] Gabriela: Nie, lebo Som to nedala. Von Zaťiel. Nic som z toho nedalo. Von.
+[9:00] Martin Hladeček: Hm, zmiňovala jsi teda, že Nebyla tam ta odvaha. Je to tak, protože to nebylo úplně na nachystaný. Dobře.
+[9:08] Gabriela: Nebyla odvaha, že to nebylo nachystaný, ale z toho, že nemám důvěru vůbec. V té stránky. Tej initialpdfinitial metody. Alebo Teda, to Tom. Ehm, profitzóně na kolko. My tam nefunguj. Poriadne tlačítka. Nefunguje mi tam něktoré veci a.
+[9:30] Martin Hladeček: Mi řekni, o které stránce se ty bavíš?
+[9:35] Gabriela: Ehm, já si to tu otvorím.
+[9:38] Martin Hladeček: Víc víc o tom, o tomhle problému.
+[9:42] Gabriela: Na profitzóně vytvoren je v podstatě fanelu. Vytvorení stránky.
+[9:49] Martin Hladeček: Ehm, takže to si v tom kurzu v té initialpdfinitial metodě. Je to ono, Ehm, ehm.
+[9:58] Martin Hladeček: A je tam i Email. Na podporu si myslím,
+[10:04] Martin Hladeček: že jste zmiňovala, že nemůžeš pomocí po nocích volat. A zkoušela jsi psát na email.
+[10:10] Gabriela: Ne, nezkoušela jsem. Nezkoušela jsem vůbec vobec. Eh, technickou podporu. To jsem hovorila v podstatě Aj. Ty kočky s ktorou Som volala v Piatok tiež od vás. No, jak sa volala. Počkej, teraz to mám ňák já. Mám Většinou navelko monitor Je To. Otvorené A tím, že je to teraz menšie, tak to trošku vyzerá inač. Tak se tu musím zorientovat, ne pro
+[10:39] Gabriela: kontakty, Túje sajt.
+[10:44] Gabriela: Hej, vlastně Som i šla z tej úplné základnej šablony. Čo je to ako? Naučí děti s initialadhdinitial a neviem či ta šablona potom som to Zkusala z čisto z prázdnej stránky. Ale kolokrát to otvorím? Prostě tolko krát je. To rozhasené od posledného mojeho login u. Tam.
+[11:07] Martin Hladeček: Ehm, rozumím. A kdybych si teda ode mě tady dneska očekávala, co? Jak bych ti mohl pomoct?
+[11:14] Gabriela: No, protože ti to standardně všetkým funguje. Či som i baja. Nějaký anomál, že my ta mytá profizóna rozhasuje všetko. Alebo či je to problém? Vysloveně tech tých základných šablon na vyšší šablony, ktoré už máte pripravené? Už toto Nerobja a či ten Eja Agent stojí za to. A teda kolko to stojí. To stojí.
+[11:39] Martin Hladeček: Jasně, rozumím, Hm, Tak vlastně, tohlencto. Co ty řešíš co, řešíš, vlastně s? Tou eště initialpdfinitial metodou tak to. Je Přesně starý systém, do kterýho já nevidím. Já vlastně k němu nemám přístup a nemám do něj vhled.
+[11:52] Gabriela: Takže.
+[11:52] Martin Hladeček: Tohlencto není to, co na tomhle tom hovoru Já můžu s tebou vyřešit. Můžu se op optat, co? Co vlastně se tam děje, Že jsem o tebe dostal takovouhle otázku. A naopak na vlastně ten novej systém. A Tohlencto, tady. Tohlencto. Přesně spolu probereme, Já jsem chtěl ještě víceméně vědět, jestli to přesně je vůbec pro tebe.
+[12:11] Martin Hladeček: Protože jsi říkal, že už si to zkoušela, úplně to nevyšlo, Mohlo to být dost té části, že ti tam něco nefungovalo. Ale vlastně chci zjistit, jestli vůbec má pro tebe smysl jít do toho Novýho novýho systému. Na začátku.
+[12:24] Gabriela: Oukej.
+[12:24] Martin Hladeček: Že, Hm, ty vlastně děláš, Eh, neděláš, že jo? Samozřejmě, jenom tu jenom tu initialpdfinitial metodu. Ještě máš jinou práci. Nějakou Je to tak?
+[12:33] Gabriela: Jasné, jasné? Eh, ako teraz tých tychto, eh, online vecí som rozběhla viac. Aj, pomimo tochto. Takže aktuálně Dávám von Tiež nějaký základny kurz a ktorý idem Alerie, Eh, v podstatě nějakými C z Google Dox. Ehm, jako poukaz a bude to nie online věc, Ale na koniec fyzicky takže.
+[13:03] Martin Hladeček: Ehm.
+[13:04] Gabriela: Offline Ová Akorát Teda ten ten poukaz. Tej, jdu. Těž. To dám co. Je Strip cesto? Dám těž bude mať. Ňáký. Rezervačný systém na na eh, úvodné, koly.
+[13:20] Martin Hladeček: Ehm.
+[13:21] Gabriela: S, eh, Kolbotka, com? Ano, a tak. Takže tých jakože veci. Čo, já mám vymyslených. Je Viacero. Akorát. No, na Tom to teraz naposledy pracujem. Takže to by Som chcela spustit do konce roka, aby to bylo.
+[13:37] Martin Hladeček: Ehm, rozumím. Teďka, že máš víc věcí, na kterých pracuješ. Kdyby si tak měla sečíst, tak kolik ti to momentálně měsíčně přinese?
+[13:45] Gabriela: No, zaťál mi to neprinese. Zaťal mi. Prínášel to, že robím finančer finanční zprostředkovaně pronajímá být, takže nehnutělnosti a finanční.
+[13:56] Martin Hladeček: Jasně, hm. A teda ten tvůj příjem. Tady z tohodlenc toho máš aktuálně. Jaký.
+[14:08] Gabriela: To Je velmi individuálná otázka od Mesiaca. Keď robím finančně sprostrkování. Takže jeden Mesiac, dva a pol delší. Mesiac. Pec To akože. Ne, není to z Priemerova těla. Ne, nějakým způsobem.
+[14:22] Martin Hladeček: Aha, rozumím. A jsi s tímhle vlastně spokojená S tím, jak to máš Nahoru dolů, říkáš? Nejde zprůměrovat. Jsi s tím spokojená.
+[14:30] Gabriela: No, právě, preto sa. Snažím si vytvorit ňáký online príjem.
+[14:35] Martin Hladeček: Ehm, takže chápu, že ne. Tak kdybysme to měli takhle explicitně říct.
+[14:41] Gabriela: Mhm.
+[14:42] Martin Hladeček: Mhm, a co ti vlastně na tom vadí nejvíc?
+[14:49] Gabriela: Toto jsou velmi zajímavé otázky, ktoré neviem kam smeruju úplně, že.
+[14:55] Martin Hladeček: Mhm.
+[14:56] Gabriela: Jas, čo mi na tom vadí nejvíc? No, asi nepravidelný príjem, Ne.
+[15:04] Martin Hladeček: A co ti, co ti způsobuje nepravidelný příjem? Takže.
+[15:17] Gabriela: Jako každému. Asi nějakou nějakou nejstabilitu. Prostě nevím, kam směruješ těmito otázkami.
+[15:26] Martin Hladeček: My se. My se tady nebavíme o každým. My se tady bavíme konkrétně o tobě. Tohle je tvůj konzultační hovor. Takže proto chci.
+[15:32] Gabriela: Tvoji.
+[15:33] Martin Hladeček: Konkrétní situaci. Takže je jasný, že obecně to dělá stabili nestabilitu, ale může se to nějak lišit individuálně a já Chci vlastně pochopit tebe svůj problém, abych na základě toho mohl. Mohl ti to udělat vyloženě pro tvoje potřeby.
+[15:49] Gabriela: Oukej, no. Dobré.
+[16:00] Martin Hladeček: Takže krom nestability takových vlastně obecných věcí to tak mají všichni. Co? Co ještě ti vlastně o tom vadí, že to tak máš. Proč vůbec chceš dělat něco navíc? A chceš další příjem?
+[16:15] Gabriela: Ten cestovať. Podobné věci. Dobře.
+[16:20] Martin Hladeček: Ehm, cestovat podobné věci, Co si mám představit pod podobnýma věcma.
+[16:30] Gabriela: Aktuálně nemám nějaké konkrétné představy? Žijem si dost v pohodě. Takže asi ta stabilita via Cestovania jsou dvoje věci, ktoré by Som Rada.
+[16:42] Martin Hladeček: Mhm, a co si ty myslíš, že vlastně ti nejvíc brání v tomhle toho dosáhnout? Dosáhnout cestování, Dosáhnout stability, Co tě vlastně brzdí a brání ti.
+[16:56] Martin Hladeček: Proč už to nemáš.
+[17:18] Gabriela: Teraz já úplně som se zasekla na tým, že či sedím u psychologa a lebo sa idem bavit o nějakom online byznyse. Takže to toto mi hlavu zaseklo. Teda, že prečo máme tadyto typ rozhovoru a nejsom s ním komfortná vůbec.
+[17:39] Martin Hladeček: Rozumím, určitě to není komfortní, Ale jak já už jsem říkal, já potřebuju pochopit tvojí aktuální situaci, abych ti mohl Ukázat to, co my teďka máme. Jestli to je pro tebe vhodné. A pokud to pro tebe není komfortní, tak tomu rozumím. Ale takhlenc Tak my pokračujeme a já to potřebuju zjistit.
+[17:58] Gabriela: Eh, dobré, Ok, Já si myslím, že z mojí strany asi tento. Ehm, kol Kon, končíme. Dobré lebo. Ne, nevidím Výsledok. Kam to teraz vedě? Kam, Kam se snaží s tímto dostať. Takže.
+[18:14] Martin Hladeček: Já jsem ti už na to. Já už jsem ti na to odpovídal.
+[18:18] Martin Hladeček: Kam já se snažím dostat. Já chci Zjistit To ty Řešíš jak, ti to jde co. Ti brání jak? Ti můžeme pomoct
+[18:27] Martin Hladeček: takže? Tohlencto je to co, já řeším a já ti nedokážu. A neřeknu cenu předtím než víceméně Pochopím, co ty potřebuješ a jestli vůbec to, co my máme, je pro tebe a jestli by to tobě pomohlo, pokud ty si s tím nekomfortu. Já tomu rozumím. Měj krásnej den a.
+[18:44] Gabriela: Oukej.
+[18:44] Martin Hladeček: Jasný.
+[18:46] Gabriela: Podobně děkujem. Pěkný. Den.
+[18:49] Martin Hladeček: Zatím, ahoj.

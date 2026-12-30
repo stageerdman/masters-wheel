@@ -8,6 +8,7 @@ import { FORMAT_PARSERS, formatTimestamp, type ParsedTranscript, type Transcript
 
 export type { ParsedTranscript, TranscriptEntry, TranscriptMetaField } from "./formats";
 export { formatTimestamp, parseTimestampToSeconds, UNLABELED_SPEAKER } from "./formats";
+export { explainUnrecognizedTranscript } from "./unrecognized";
 
 export function parseTranscript(raw: string): ParsedTranscript | null {
   for (const parse of FORMAT_PARSERS) {

@@ -11,7 +11,9 @@
 //
 // Heading words differ per language, so sections are found by structure,
 // never by name: the section holding the speaker lines is the transcript,
-// the first non-empty `##` section before it is the summary.
+// the first non-empty `##` section before it is the summary. Every part
+// but the speaker lines is optional, and those may come unbolded — a bare
+// `.txt` of `[0:27] Martin Hladeček: text` lines is the same transcript.
 
 import type { ParsedTranscript, TranscriptEntry, TranscriptMetaField } from "./formats.ts";
 import { parseCallDate } from "./callDate.ts";
@@ -19,7 +21,15 @@ import { parseTimestampToSeconds } from "./timestamp.ts";
 
 const TIME = String.raw`\d{1,2}(?::\d{2}){1,2}`;
 // `**[0:27] Name:** text` — the colon may also sit outside the bold.
-const SPEAKER_LINE = new RegExp(String.raw`^\*\*\[(${TIME})\]\s*(.+?)(?::\*\*|\*\*\s*:)\s*(.*)$`);
+const BOLD_SPEAKER_LINE = new RegExp(String.raw`^\*\*\[(${TIME})\]\s*(.+?)(?::\*\*|\*\*\s*:)\s*(.*)$`);
+// The same line exported as plain text: `[0:27] Name: text` — the name ends
+// at the first colon, so a colon inside the spoken text stays text.
+const PLAIN_SPEAKER_LINE = new RegExp(String.raw`^\[(${TIME})\]\s*([^:\[\]*\n]{1,80}?)\s*:\s*(.*)$`);
+
+// Both shapes share their groups: 1 = time, 2 = speaker, 3 = text.
+function matchSpeakerLine(line: string): RegExpMatchArray | null {
+  return line.match(BOLD_SPEAKER_LINE) ?? line.match(PLAIN_SPEAKER_LINE);
+}
 // `**Martin · 33:16**` — owner name, a separator, the call length.
 const OWNER_LINE = new RegExp(String.raw`^\*\*(.+?)\s*[·•|,–—-]\s*(${TIME})\s*\*\*$`);
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*$/;
@@ -41,7 +51,7 @@ function splitSections(lines: string[]): Section[] {
 function parseEntries(lines: string[]): TranscriptEntry[] {
   const entries: TranscriptEntry[] = [];
   for (const line of lines) {
-    const match = line.match(SPEAKER_LINE);
+    const match = matchSpeakerLine(line);
     const seconds = match ? parseTimestampToSeconds(match[1]) : null;
     if (match && seconds !== null) {
       entries.push({ speaker: match[2].trim(), seconds, text: match[3].trim() });
@@ -105,7 +115,7 @@ function buildMeta(header: Header, salesperson: string | null): TranscriptMetaFi
 
 export function parseCallNotes(raw: string): ParsedTranscript | null {
   const sections = splitSections(raw.replace(/^﻿/, "").split(/\r?\n/));
-  const transcriptIndex = sections.findIndex((section) => section.lines.some((line) => SPEAKER_LINE.test(line.trim())));
+  const transcriptIndex = sections.findIndex((section) => section.lines.some((line) => matchSpeakerLine(line.trim())));
   if (transcriptIndex === -1) return null;
   const entries = parseEntries(sections[transcriptIndex].lines.map((line) => line.trim()));
   if (entries.length === 0) return null;

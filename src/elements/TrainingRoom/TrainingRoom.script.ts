@@ -30,7 +30,7 @@ import {
   type SessionSummary,
   type StoredClipMeta,
 } from "@/lib/training";
-import { serializeTranscript, toCanonicalTranscript } from "@/lib/transcript";
+import { explainUnrecognizedTranscript, serializeTranscript, toCanonicalTranscript } from "@/lib/transcript";
 import {
   emptyFrameDrillsState,
   frameDrillsStateToMeta,
@@ -804,7 +804,7 @@ export function useTrainingRoomData() {
       const { sessionId, fileId } = transcriptUploadTarget;
       const canonical = toCanonicalTranscript(raw);
       if (!canonical) {
-        setTranscriptUploadError("That doesn't look like a supported transcript yet.");
+        setTranscriptUploadError(explainUnrecognizedTranscript(raw));
         return;
       }
       setSessions((prev) =>
