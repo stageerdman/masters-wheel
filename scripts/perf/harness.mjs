@@ -8,7 +8,7 @@ import { build } from "esbuild";
 
 const TRACKER = fileURLToPath(new URL("../../src/lib/perf/install.ts", import.meta.url));
 
-async function trackerBundle() {
+export async function trackerBundle() {
   const out = await build({
     stdin: {
       contents: `import { installPerfTracker } from ${JSON.stringify(TRACKER)};

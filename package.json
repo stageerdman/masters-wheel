@@ -22,6 +22,7 @@
     "share:deploy": "npm run share:build && wrangler deploy --config web/share/wrangler.toml",
     "perf:media-server": "cargo run --quiet --manifest-path src-tauri/Cargo.toml --example media_server --",
     "perf:video-stress": "PLAYWRIGHT_BROWSERS_PATH=0 node scripts/perf/video-stress.mjs",
+    "perf:review-soak": "PLAYWRIGHT_BROWSERS_PATH=0 node scripts/perf/review-soak.mjs",
     "test:all":"npm test && npm run test:rust"
   },
   "dependencies": {
