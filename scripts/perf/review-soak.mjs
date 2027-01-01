@@ -46,6 +46,10 @@ const { values: opts } = parseArgs({
     seeks: { type: "string", default: "300" },
     chars: { type: "string", default: "10" },
     "dwell-ms": { type: "string", default: "300" },
+    // Which static export to serve, and a label for the results file — for
+    // A/B runs against a build with a candidate fix.
+    out: { type: "string", default: "out" },
+    tag: { type: "string", default: "" },
   },
 });
 
@@ -72,7 +76,13 @@ async function openPage(browser, appUrl, videoUrl, bridge, errors) {
   });
   await page.goto(`${appUrl}/performance-review`);
   await page.getByText(RECORD_TITLE).first().click();
-  await page.waitForFunction(() => document.querySelector("video")?.readyState >= 1, null, { timeout: 30000 });
+  await page.waitForFunction(() => document.querySelector("video")?.readyState >= 1, null, { timeout: 30000 }).catch(async (error) => {
+    const video = await page.evaluate(() => {
+      const v = document.querySelector("video");
+      return v ? { src: v.currentSrc || v.src, error: v.error?.code ?? null } : "no <video> on the page";
+    });
+    throw new Error(`the player never loaded: ${JSON.stringify(video)}; page errors: ${errors.join(" / ") || "none"}`, { cause: error });
+  });
   return page;
 }
 
@@ -106,7 +116,10 @@ async function clickScorecardTimestamp(page, pick) {
   for (let tries = 0; tries < count; tries++) {
     const header = rows.nth(pick(count));
     if ((await header.getAttribute("aria-expanded")) === "false") await header.click();
-    const stamps = header.locator("..").locator("button").filter({ hasText: TIMESTAMP_RE });
+    // The row's own timestamp strip (panel > strip > button). The inline
+    // ones inside the reasoning markdown remount on every render, so a click
+    // on them can land on a detached node.
+    const stamps = header.locator("xpath=../div/div/button").filter({ hasText: TIMESTAMP_RE });
     const n = await stamps.count();
     if (n > 0) return stamps.nth(pick(n)).click();
   }
@@ -131,8 +144,12 @@ async function sample(page, server, bridge, seekIndex, seeks, previous) {
   }));
   const done = seeks.filter((s) => s !== null);
   const avg = (xs) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
+  const renders = perInterval(perf.renders, previous?.renders);
+  const secs = (perf.at - (previous?.at ?? 0)) / 1000;
   return {
     seek: seekIndex,
+    at: perf.at,
+    pageRendersPerSec: Math.round((renders.PerformanceReview ?? 0) / secs),
     seekMsAvg: avg(done),
     seekTimeouts: seeks.length - done.length,
     keyLatencyMs: avg(dom.keyLatency),
@@ -153,7 +170,7 @@ async function sample(page, server, bridge, seekIndex, seeks, previous) {
     liveTauriListens: bridge.stats.liveListens,
     noteWrites: bridge.stats.writes,
     renders: perf.renders,
-    rendersThisInterval: perInterval(perf.renders, previous?.renders),
+    rendersThisInterval: renders,
     ipcThisInterval: perInterval(bridge.stats.callsByCmd, previous?.ipc),
     ipc: { ...bridge.stats.callsByCmd },
   };
@@ -171,6 +188,7 @@ function printRow(row) {
       `listeners ${row.listeners} timers ${row.timers} (int ${row.intervals})`,
       `dom ${row.domNodes} cb ${row.tauriCallbacks} listens ${row.liveTauriListens}`,
       `writes ${row.noteWrites}`,
+      `page renders/s ${row.pageRendersPerSec}`,
       `renders PR ${r.PerformanceReview ?? 0} Hdr ${r.AppHeader ?? 0} Cloud ${r.CloudStatus ?? 0} Share ${r.ShareControl ?? 0} Tr ${r.SpeakerTranscript ?? 0}`,
     ].join(" | ")
   );
@@ -181,29 +199,38 @@ async function main() {
   const chars = Number(opts.chars);
   const dwellMs = Number(opts["dwell-ms"]);
   const media = startMediaServer(VIDEO_DIR);
-  const videoUrl = `http://127.0.0.1:${await media.port}/${encodeURIComponent(VIDEO_FILE)}`;
-  const app = await startStaticServer("out", Number(process.env.PORT ?? 3599));
+  const videoUrl = `http://127.0.0.1:${await media.port}/video/${encodeURIComponent(VIDEO_FILE)}`;
+  const app = await startStaticServer(opts.out,Number(process.env.PORT ?? 3599));
   const bridge = createBridgeHandler({ docRoot: DOCS, heroRecordId: RECORD_ID });
   const errors = [];
   const rows = [];
   const pick = picker();
   let browser;
+  let froze = null;
   try {
     browser = await webkit.launch();
     const page = await openPage(browser, app.url, videoUrl, bridge, errors);
     console.log(`review soak: ${seeksTotal} seeks, ${chars} chars of notes between, ${dwellMs} ms dwell`);
     const push = async (i, seeks) => {
       const prev = rows.at(-1);
-      rows.push(await sample(page, media, bridge, i, seeks, prev && { renders: prev.renders, ipc: prev.ipc }));
+      rows.push(await sample(page, media, bridge, i, seeks, prev && { at: prev.at, renders: prev.renders, ipc: prev.ipc }));
       printRow(rows.at(-1));
     };
     await push(0, []);
     let seeks = [];
     for (let i = 1; i <= seeksTotal; i++) {
       const click = i % 2 ? () => clickTranscriptLine(page, pick) : () => clickScorecardTimestamp(page, pick);
-      seeks.push(await timedSeek(page, click));
-      await sleep(dwellMs);
-      await typeNotes(page, chars, i);
+      try {
+        seeks.push(await timedSeek(page, click));
+        await sleep(dwellMs);
+        await typeNotes(page, chars, i);
+      } catch (error) {
+        // A click Playwright can't land in 30 s is the page being unusable:
+        // that is the result, not a script failure.
+        froze = { atSeek: i, error: String(error).split("\n")[0] };
+        console.error(`FROZE at seek ${i}: ${froze.error}`);
+        break;
+      }
       if (i % SAMPLE_EVERY === 0) {
         await push(i, seeks);
         seeks = [];
@@ -215,12 +242,12 @@ async function main() {
     media.stop();
   }
   const growth = findGrowth(rows, SOAK_LIMITS);
-  const out = join(RESULTS_DIR, `review-soak-${seeksTotal}seeks-${chars}chars.json`);
-  writeFileSync(out, JSON.stringify({ record: RECORD_TITLE, seeksTotal, chars, dwellMs, pageErrors: errors, unknownIpc: bridge.stats.unknownCmds, rows, growth }, null, 2) + "\n");
+  const out = join(RESULTS_DIR, `review-soak-${seeksTotal}seeks-${chars}chars${opts.tag ? `-${opts.tag}` : ""}.json`);
+  writeFileSync(out, JSON.stringify({ record: RECORD_TITLE, seeksTotal, chars, dwellMs, froze, pageErrors: errors, unknownIpc: bridge.stats.unknownCmds, rows, growth }, null, 2) + "\n");
   console.log(`wrote ${out}`);
   if (errors.length) console.error(`page errors: ${errors.length}, first: ${errors[0]}`);
   for (const g of growth) console.error(`GREW ${g.metric}: ${g.from} -> ${g.to} (limit ${g.limit})`);
-  if (growth.length) process.exitCode = 1;
+  if (growth.length || froze) process.exitCode = 1;
   else console.log("flat: nothing grew over the run");
 }
 
