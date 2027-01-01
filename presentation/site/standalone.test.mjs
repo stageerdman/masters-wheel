@@ -35,7 +35,8 @@ after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 for (const [engine, type] of [["Chromium", chromium], ["WebKit", webkit]]) {
   test(`${engine}: the copied-out file works fully offline`, { timeout: 60000 }, async () => {
-    const browser = await type.launch();
+    // Tests never make a sound; WebKit's page only has a muted loop.
+    const browser = await type.launch(type === chromium ? { args: ["--mute-audio"] } : {});
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
     const problems = [];
     await context.route(/^https?:/, (r) => {

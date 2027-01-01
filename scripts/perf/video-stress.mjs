@@ -10,7 +10,7 @@ import { readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { parseArgs } from "node:util";
-import { webkit } from "playwright";
+import { launchSilentWebKit, newSilentPage, assertSilent } from "./silence.mjs";
 import { startHarness } from "./harness.mjs";
 import { freshRequestMs, startMediaServer } from "./mediaServer.mjs";
 import { findGrowth } from "./growth.mjs";
@@ -124,11 +124,12 @@ async function main() {
   const mediaPort = await server.port;
   const videoUrl = `http://127.0.0.1:${mediaPort}/${relative(root, hero).split("/").map(encodeURIComponent).join("/")}`;
   const harness = await startHarness(Number(process.env.PORT ?? 3599), videoUrl, wins);
-  const browser = await webkit.launch();
+  const browser = await launchSilentWebKit();
   const rows = [];
   try {
-    const page = await browser.newPage();
+    const page = await newSilentPage(browser);
     await page.goto(harness.url);
+    await assertSilent(page);
     await page.waitForFunction(() => document.getElementById("hero").readyState >= 1, null, { timeout: 30000 });
     console.log(`video ${basename(dirname(hero))}/${basename(hero)} via ${videoUrl}, ${cycles} cycles, ${wins} clip players, ${pauseMs} ms pauses`);
     let seeks = [];

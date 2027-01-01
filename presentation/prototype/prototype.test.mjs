@@ -24,7 +24,7 @@ test("the prototype sits in presentation/prototype/ and the site's copy is ident
 
 let browser;
 before(async () => {
-  browser = await chromium.launch();
+  browser = await chromium.launch({ args: ["--mute-audio"] }); // tests never make a sound
 });
 after(async () => {
   await browser?.close();

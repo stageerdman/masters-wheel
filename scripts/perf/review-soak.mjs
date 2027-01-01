@@ -15,7 +15,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { webkit } from "playwright";
+import { launchSilentWebKit, newSilentPage, assertSilent, AudibleMediaError } from "./silence.mjs";
 import { trackerBundle } from "./harness.mjs";
 import { startMediaServer } from "./mediaServer.mjs";
 import { startStaticServer } from "./staticServer.mjs";
@@ -81,7 +81,7 @@ function picker(seed = 7) {
 }
 
 async function openPage(browser, appUrl, videoUrl, bridge, errors) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await newSilentPage(browser, { viewport: { width: 1440, height: 900 } });
   page.on("pageerror", (error) => errors.push(String(error)));
   await page.exposeFunction("__mwBridge", (cmd, args, options) => bridge.handle(cmd, args, options));
   await page.addInitScript({ content: await trackerBundle() });
@@ -99,6 +99,7 @@ async function openPage(browser, appUrl, videoUrl, bridge, errors) {
     });
     throw new Error(`the player never loaded: ${JSON.stringify(video)}; page errors: ${errors.join(" / ") || "none"}`, { cause: error });
   });
+  await assertSilent(page);
   return page;
 }
 
@@ -218,7 +219,7 @@ async function main() {
   const dwellMs = Number(opts["dwell-ms"]);
   const media = startMediaServer(MEDIA_ROOT);
   const videoUrl = `http://127.0.0.1:${await media.port}/${encodeURI(VIDEO_PATH)}`;
-  const app = await startStaticServer(opts.out,Number(process.env.PORT ?? 3599));
+  const app = await startStaticServer(opts.out, Number(process.env.PORT ?? 3599));
   const bridge = createBridgeHandler({ docRoot: DOCS, heroRecordId: RECORD_ID });
   const errors = [];
   const rows = [];
@@ -226,7 +227,7 @@ async function main() {
   let browser;
   let froze = null;
   try {
-    browser = await webkit.launch();
+    browser = await launchSilentWebKit();
     const page = await openPage(browser, app.url, videoUrl, bridge, errors);
     console.log(`review soak: ${seeksTotal} seeks, ${chars} chars of notes between, ${dwellMs} ms dwell`);
     const push = async (i, seeks) => {
@@ -240,9 +241,11 @@ async function main() {
       const click = i % 2 ? () => clickTranscriptLine(page, pick) : () => clickScorecardTimestamp(page, pick);
       try {
         seeks.push(await timedSeek(page, click));
+        await assertSilent(page);
         await sleep(dwellMs);
         await typeNotes(page, chars, i);
       } catch (error) {
+        if (error instanceof AudibleMediaError) throw error;
         // A click Playwright can't land in 30 s is the page being unusable:
         // that is the result, not a script failure.
         froze = { atSeek: i, error: String(error).split("\n")[0] };

@@ -33,7 +33,7 @@ before(async () => {
     });
     server.on("exit", (code) => reject(new Error(`site server exited (${code})`)));
   });
-  browser = await chromium.launch();
+  browser = await chromium.launch({ args: ["--mute-audio"] }); // tests never make a sound
 });
 after(async () => {
   await browser?.close();
