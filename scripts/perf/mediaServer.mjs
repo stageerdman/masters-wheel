@@ -18,7 +18,16 @@ export function startMediaServer(root) {
       if (s) Object.assign(stats, { active: Number(s[1]), requests: Number(s[2]) });
     });
   });
-  return { port, stats, pid: child.pid, stop: () => process.kill(-child.pid) };
+  return { port, stats, pid: child.pid, stop: () => stopGroup(child.pid) };
+}
+
+// Ends the server's process group; a group that is already gone is fine.
+function stopGroup(pid) {
+  try {
+    process.kill(-pid);
+  } catch (err) {
+    if (err.code !== "ESRCH") throw err;
+  }
 }
 
 // Milliseconds until a fresh 2-byte range request answers, or null when it
