@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import type { MouseEvent } from "react";
 import { formatTimestamp, speakersOf, type TranscriptEntry } from "@/lib/transcript";
 import { useRenderCount } from "@/lib/perf/useRenderCount";
@@ -28,8 +28,15 @@ type SpeakerTranscriptProps = {
 // speaker with a name label (collapsed for consecutive lines by the same
 // speaker) and its timestamp; click a timed line to seek there. Shared by
 // Performance Review's Transcript and Training Room's TranscriptPanel
-// (which uses it whenever 2+ speakers are present — see there).
-export function SpeakerTranscript({ entries, activeIndex = -1, onSeek, onLineContextMenu }: SpeakerTranscriptProps) {
+// (which uses it whenever 2+ speakers are present — see there). Memoised:
+// a long transcript is the costliest thing to redraw on a notes keystroke,
+// so callers pass stable `entries`/handlers.
+export const SpeakerTranscript = memo(function SpeakerTranscript({
+  entries,
+  activeIndex = -1,
+  onSeek,
+  onLineContextMenu,
+}: SpeakerTranscriptProps) {
   useRenderCount("SpeakerTranscript");
   const speakers = useMemo(() => speakersOf({ meta: [], entries }), [entries]);
 
@@ -64,4 +71,4 @@ export function SpeakerTranscript({ entries, activeIndex = -1, onSeek, onLineCon
       })}
     </ul>
   );
-}
+});

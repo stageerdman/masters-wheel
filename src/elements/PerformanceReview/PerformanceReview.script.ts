@@ -690,6 +690,11 @@ export function usePerformanceReviewData() {
     [transcripts, scorecardCriteria, scorecardSummaryPrompt, businessDescription]
   );
 
+  // Stable across notes keystrokes, so the memoised Scorecard skips them.
+  const onGenerateScorecard = useCallback(() => {
+    if (selectedId) generateScorecard(selectedId);
+  }, [selectedId, generateScorecard]);
+
   // Real generation for the Question Analysis card — same shape as
   // generateScorecard just above (transcript-required guard, cheap/fast
   // `claude` CLI call, write-then-keep-in-state on success, error slot on
@@ -909,9 +914,7 @@ export function usePerformanceReviewData() {
     scorecardCriteria,
     isGeneratingScorecard: selectedId ? (scorecardGenerating[selectedId] ?? false) : false,
     scorecardError: selectedId ? (scorecardError[selectedId] ?? null) : null,
-    onGenerateScorecard: () => {
-      if (selectedId) generateScorecard(selectedId);
-    },
+    onGenerateScorecard,
     isGeneratingQuestionAnalysis: selectedId ? (questionAnalysisGenerating[selectedId] ?? false) : false,
     questionAnalysisError: selectedId ? (questionAnalysisError[selectedId] ?? null) : null,
     onGenerateQuestionAnalysis: () => {

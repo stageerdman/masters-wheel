@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { confirm } from "@tauri-apps/plugin-dialog";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { parseTranscript, speakersOf } from "@/lib/transcript";
+import { parseTranscript, speakersOf, type TranscriptEntry } from "@/lib/transcript";
 import type { TranscriptGenerationState } from "@/lib/transcript/generate";
 import { ContextMenu, type ContextMenuItem } from "@/elements/ContextMenu/ContextMenu";
 import { SpeakerTranscript } from "@/elements/SpeakerTranscript/SpeakerTranscript";
@@ -16,6 +16,9 @@ import position from "./Transcript.position.module.css";
 import styles from "./Transcript.styles.module.css";
 
 type LineMenuState = { x: number; y: number; speaker: string; text: string };
+
+// The shared page has no line menu; a module-level no-op keeps the prop stable.
+const ignoreContextMenu = () => {};
 type SpeakerMenuState = { x: number; y: number; speaker: string };
 
 type TranscriptProps = {
@@ -66,6 +69,17 @@ export function Transcript({
   const parsed = useMemo(() => (rawText ? parseTranscript(rawText) : null), [rawText]);
   const speakers = useMemo(() => (parsed ? speakersOf(parsed) : []), [parsed]);
 
+  // Stable, so the memoised SpeakerTranscript skips page re-renders.
+  const handleLineContextMenu = useCallback((event: ReactMouseEvent, entry: TranscriptEntry) => {
+    event.preventDefault();
+    setLineMenu({
+      x: Math.min(event.clientX, window.innerWidth - 200),
+      y: Math.min(event.clientY, window.innerHeight - 100),
+      speaker: entry.speaker,
+      text: entry.text,
+    });
+  }, []);
+
   if (!parsed) {
     return (
       <div className={`${styles.root} ${position.root}`} data-construction>
@@ -81,16 +95,6 @@ export function Transcript({
         )}
       </div>
     );
-  }
-
-  function handleContextMenu(event: ReactMouseEvent, speaker: string, text: string) {
-    event.preventDefault();
-    setLineMenu({
-      x: Math.min(event.clientX, window.innerWidth - 200),
-      y: Math.min(event.clientY, window.innerHeight - 100),
-      speaker,
-      text,
-    });
   }
 
   // Renaming onto a name that already belongs to a *different* speaker
@@ -142,7 +146,7 @@ export function Transcript({
     return (
       <div className={`${styles.root} ${position.root}`} data-construction>
         {summary}
-        <SpeakerTranscript entries={parsed.entries} onSeek={onSeek} onLineContextMenu={() => {}} />
+        <SpeakerTranscript entries={parsed.entries} onSeek={onSeek} onLineContextMenu={ignoreContextMenu} />
       </div>
     );
   }
@@ -176,7 +180,7 @@ export function Transcript({
       <SpeakerTranscript
         entries={parsed.entries}
         onSeek={onSeek}
-        onLineContextMenu={(event, entry) => handleContextMenu(event, entry.speaker, entry.text)}
+        onLineContextMenu={handleLineContextMenu}
       />
       {lineMenu && (
         <ContextMenu x={lineMenu.x} y={lineMenu.y} items={lineMenuItems} onClose={() => setLineMenu(null)} />

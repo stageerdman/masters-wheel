@@ -1,4 +1,4 @@
-import { forwardRef, type VideoHTMLAttributes } from "react";
+import { forwardRef, memo, type VideoHTMLAttributes } from "react";
 import position from "./MediaPlayer.position.module.css";
 import styles from "./MediaPlayer.styles.module.css";
 import { useRenderCount } from "@/lib/perf/useRenderCount";
@@ -15,8 +15,9 @@ type MediaPlayerProps = {
 // /page/<id>/video). The caller (Hero) only renders this once a hero file
 // exists — see its "Upload video" button for the no-media case. Forwards
 // its ref to the underlying <video> so a transcript line click elsewhere
-// on the page can seek/play it (see Transcript's onSeek).
-export const MediaPlayer = forwardRef<HTMLVideoElement, MediaPlayerProps>(function MediaPlayer(
+// on the page can seek/play it (see Transcript's onSeek). Memoised: typing
+// notes re-renders the page, and the player has nothing to redraw for it.
+export const MediaPlayer = memo(forwardRef<HTMLVideoElement, MediaPlayerProps>(function MediaPlayer(
   { title, src, ...extra },
   ref
 ) {
@@ -32,4 +33,4 @@ export const MediaPlayer = forwardRef<HTMLVideoElement, MediaPlayerProps>(functi
       {...extra}
     />
   );
-});
+}));

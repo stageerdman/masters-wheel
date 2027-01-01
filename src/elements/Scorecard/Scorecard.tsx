@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
+import { useRenderCount } from "@/lib/perf/useRenderCount";
 import type { Scorecard as ScorecardData } from "@/lib/scorecard";
 import type { ScorecardCriterionDef } from "@/lib/settings";
 import { ScorecardRow } from "./children/ScorecardRow/ScorecardRow";
@@ -25,8 +26,10 @@ type ScorecardProps = {
 // ScorecardRow) to show its timestamp(s) and reasoning. Regenerating an
 // existing scorecard (the header's "SC" button) shows the same
 // generating/error state as a thin banner above the rows rather than
-// hiding them.
-export function Scorecard({ scorecard, isGenerating, onGenerate, onSeek, criteria, error }: ScorecardProps) {
+// hiding them. Memoised: open rows re-parse their reasoning markdown, which
+// a notes keystroke elsewhere on the page must not pay for.
+export const Scorecard = memo(function Scorecard({ scorecard, isGenerating, onGenerate, onSeek, criteria, error }: ScorecardProps) {
+  useRenderCount("Scorecard");
   const [expandedCriterion, setExpandedCriterion] = useState<string | null>(null);
 
   if (!scorecard) {
@@ -113,4 +116,4 @@ export function Scorecard({ scorecard, isGenerating, onGenerate, onSeek, criteri
       )}
     </div>
   );
-}
+});

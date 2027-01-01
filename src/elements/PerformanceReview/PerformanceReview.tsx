@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useHeaderActions, type HeaderIslandOption } from "@/elements/AppHeader/AppHeader.context";
 import { TranscriptUploadModal } from "@/elements/TranscriptUploadModal/TranscriptUploadModal";
 import { GenerateTranscriptModal } from "@/elements/GenerateTranscriptModal/GenerateTranscriptModal";
@@ -83,12 +83,13 @@ export function PerformanceReview() {
 
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  function seekTranscript(seconds: number) {
+  // Stable, so the memoised transcript and scorecard skip notes keystrokes.
+  const seekTranscript = useCallback((seconds: number) => {
     const videoEl = videoRef.current;
     if (!videoEl) return;
     videoEl.currentTime = seconds;
     videoEl.play();
-  }
+  }, []);
 
   // Mutually exclusive: the "add a new record" drop handler is disabled
   // while either upload modal owns window-level drops, and vice versa —
@@ -131,10 +132,16 @@ export function PerformanceReview() {
   }, [setBrand]);
 
   // The cloud and Share icons live at the header's right edge on this page
-  // only. Share needs a video to share.
+  // only. Share needs a video to share. `videos` is a new array every render,
+  // so CloudStatus reads titles through a ref: depending on `videos` would
+  // rebuild the header on every keystroke and seek.
   const shareId = selected?.heroFileName ? selected.id : null;
+  const videosRef = useRef(videos);
   useEffect(() => {
-    const titleOf = (recordId: string) => videos.find((video) => video.id === recordId)?.title;
+    videosRef.current = videos;
+  });
+  useEffect(() => {
+    const titleOf = (recordId: string) => videosRef.current.find((video) => video.id === recordId)?.title;
     setAccessory(
       <div className={position.headerIcons} data-construction>
         <CloudStatus titleOf={titleOf} />
@@ -142,7 +149,7 @@ export function PerformanceReview() {
       </div>,
     );
     return () => setAccessory(null);
-  }, [setAccessory, videos, shareId]);
+  }, [setAccessory, shareId]);
 
   return (
     <div className={`${styles.root} ${position.root}`} data-construction>
