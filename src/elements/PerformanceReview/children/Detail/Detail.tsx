@@ -3,6 +3,7 @@
 import { SplitRail } from "@/elements/SplitRail/SplitRail";
 import { TextView } from "@/elements/TextView/TextView";
 import { useSplitRail } from "@/lib/splitRail";
+import { useRenderCount } from "@/lib/perf/useRenderCount";
 import { CONTENT_KIND_META, CONTENT_KIND_ORDER, type ContentKind, type VideoRecord } from "@/elements/PerformanceReview/PerformanceReview.data";
 import type { TranscriptGenerationState } from "@/lib/transcript/generate";
 import type { ScorecardCriterionDef } from "@/lib/settings";
@@ -68,6 +69,7 @@ export function Detail({
   readOnly = false,
   splitKey = "performance-review-detail-split",
 }: DetailProps) {
+  useRenderCount("Detail");
   const {
     railRef,
     linePx,

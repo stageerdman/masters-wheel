@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { useRenderCount } from "@/lib/perf/useRenderCount";
 import { useHeaderActions } from "./AppHeader.context";
 import { goHome, isHeaderHidden } from "./AppHeader.script";
 import { ActionIsland } from "./children/ActionIsland/ActionIsland";
@@ -9,6 +10,7 @@ import position from "./AppHeader.position.module.css";
 import styles from "./AppHeader.styles.module.css";
 
 export function AppHeader() {
+  useRenderCount("AppHeader");
   const { island, brand, accessory } = useHeaderActions();
   const pathname = usePathname();
   const label = brand?.label ?? "Master's Wheel";

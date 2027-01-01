@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { MouseEvent } from "react";
 import { formatTimestamp, speakersOf, type TranscriptEntry } from "@/lib/transcript";
+import { useRenderCount } from "@/lib/perf/useRenderCount";
 import { TranscriptLine } from "./children/TranscriptLine/TranscriptLine";
 import position from "./SpeakerTranscript.position.module.css";
 import styles from "./SpeakerTranscript.styles.module.css";
@@ -29,6 +30,7 @@ type SpeakerTranscriptProps = {
 // Performance Review's Transcript and Training Room's TranscriptPanel
 // (which uses it whenever 2+ speakers are present — see there).
 export function SpeakerTranscript({ entries, activeIndex = -1, onSeek, onLineContextMenu }: SpeakerTranscriptProps) {
+  useRenderCount("SpeakerTranscript");
   const speakers = useMemo(() => speakersOf({ meta: [], entries }), [entries]);
 
   const activeRef = useRef<HTMLLIElement>(null);

@@ -8,6 +8,7 @@ import { useAnchoredPopup } from "@/lib/useAnchoredPopup";
 import { formatBytes, problemNotice, statusLine, videos, type TitleOf } from "@/lib/onedrive/panelText";
 import { retryUnreadableVideos, type StorageOverview } from "@/lib/onedrive/storage";
 import { useStorageOverview } from "@/lib/onedrive/useStorageOverview";
+import { useRenderCount } from "@/lib/perf/useRenderCount";
 import {
   addSample,
   ariaLabel,
@@ -38,6 +39,7 @@ type CloudStatusProps = { titleOf: TitleOf };
 // The one upload status in Performance Review: a quiet cloud at the header's
 // right edge, with the details one click away. docs/cloud-status-icon/.
 export function CloudStatus({ titleOf }: CloudStatusProps) {
+  useRenderCount("CloudStatus");
   const { overview, refresh } = useStorageOverview();
   const { anchorRef, open, anchorRect, toggleOpen, close } = useAnchoredPopup<HTMLButtonElement>();
   const [samples, setSamples] = useState<Sample[]>([]);

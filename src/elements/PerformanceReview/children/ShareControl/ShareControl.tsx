@@ -6,6 +6,7 @@ import { LinkSimple } from "@phosphor-icons/react";
 import { AnchoredPopup } from "@/elements/AnchoredPopup/AnchoredPopup";
 import { useAnchoredPopup } from "@/lib/useAnchoredPopup";
 import { CONSENT, iconLabel, problemLabel, shareView } from "@/lib/sharing/shareText";
+import { useRenderCount } from "@/lib/perf/useRenderCount";
 import { useShare } from "./ShareControl.script";
 import position from "./ShareControl.position.module.css";
 import styles from "./ShareControl.styles.module.css";
@@ -17,6 +18,7 @@ type ShareControlProps = { spaceId: string; recordId: string };
 // hover, focus and popup shell as CloudStatus, so the pair reads as one set.
 // All words come from src/lib/sharing/shareText.ts.
 export function ShareControl({ spaceId, recordId }: ShareControlProps) {
+  useRenderCount("ShareControl");
   const { anchorRef, open, anchorRect, toggleOpen, close } = useAnchoredPopup<HTMLButtonElement>();
   const { status, ui, act } = useShare(spaceId, recordId, open);
   const wasOpen = useRef(false);

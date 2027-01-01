@@ -13,6 +13,7 @@ import { Detail } from "./children/Detail/Detail";
 import { CloudStatus } from "./children/CloudStatus/CloudStatus";
 import { ShareControl } from "./children/ShareControl/ShareControl";
 import { getActiveSpace } from "@/lib/spaces/activeSpaceStore";
+import { useRenderCount } from "@/lib/perf/useRenderCount";
 import position from "./PerformanceReview.position.module.css";
 import styles from "./PerformanceReview.styles.module.css";
 
@@ -29,6 +30,7 @@ function todayIso(): string {
 }
 
 export function PerformanceReview() {
+  useRenderCount("PerformanceReview");
   const { setIsland, setBrand, setAccessory } = useHeaderActions();
   const {
     videos,

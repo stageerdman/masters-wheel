@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRenderCount } from "@/lib/perf/useRenderCount";
 import { SearchBar } from "@/elements/SearchBar/SearchBar";
 import { ContextMenu, type ContextMenuItem } from "@/elements/ContextMenu/ContextMenu";
 import { compareNewestFirst, type VideoRecord } from "@/elements/PerformanceReview/PerformanceReview.data";
@@ -27,6 +28,7 @@ export function Navigation({
   onRemoveMedia,
   onOpenFolder,
 }: NavigationProps) {
+  useRenderCount("Navigation");
   const [query, setQuery] = useState("");
   const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(null);
   const filtered = videos
