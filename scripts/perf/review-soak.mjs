@@ -8,8 +8,11 @@
 //
 //   npx next build   # refresh out/ first
 //   npm run perf:review-soak -- [--seeks 300] [--chars 10] [--dwell-ms 300]
+//
+// Exits non-zero if anything grows, any interval breaks SOAK_BUDGET (e.g. a
+// render loop), or the page freezes. A 40-seek run is part of `npm test`
+// (review-soak.test.mjs) as the regression guard.
 import { writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { webkit } from "playwright";
@@ -18,15 +21,11 @@ import { startMediaServer } from "./mediaServer.mjs";
 import { startStaticServer } from "./staticServer.mjs";
 import { createBridgeHandler } from "./fakeBridge.mjs";
 import { installFakeTauri } from "./tauriShim.mjs";
-import { findGrowth, LIMITS } from "./growth.mjs";
+import { findGrowth, findOverBudget, LIMITS } from "./growth.mjs";
 import { processTreeMB } from "./processMemory.mjs";
+import { DOCS, RECORD_ID, RECORD_TITLE, MEDIA_ROOT, VIDEO_PATH, missingFixtures } from "./reviewSoakFixture.mjs";
 
 const RESULTS_DIR = "updates/2026-12-22 FIX-LAGGING - OPEN";
-const DOCS = join(homedir(), "Documents");
-const RECORD_ID = "2026-12-22 Impromptu Google Meet Meeting";
-const RECORD_TITLE = "Jakub Tysler - Roleplay";
-const VIDEO_DIR = join(homedir(), "Downloads", "Down");
-const VIDEO_FILE = "Alina - Roleplay 2.mp4";
 const APP_MEDIA_PREFIX = "http://127.0.0.1:47821/";
 const SAMPLE_EVERY = 20;
 const SEEK_TIMEOUT_MS = 5000;
@@ -41,6 +40,22 @@ const SOAK_LIMITS = {
   seekMsAvg: { up: 100, ratio: 2 },
 };
 
+// Absolute limits per sampled interval. A notes keystroke may re-render the
+// page once; the header, player, transcript and scorecard have nothing to
+// redraw for it (opening a scorecard row re-renders the scorecard once).
+const SOAK_BUDGET = {
+  rendersPerSeek: {
+    PerformanceReview: 20,
+    AppHeader: 1,
+    CloudStatus: 1,
+    ShareControl: 1,
+    MediaPlayer: 2,
+    SpeakerTranscript: 2,
+    Scorecard: 2,
+  },
+  max: { keyLatencyMs: 50, keyLatencyWorstMs: 150, seekTimeouts: 0 },
+};
+
 const { values: opts } = parseArgs({
   options: {
     seeks: { type: "string", default: "300" },
@@ -50,6 +65,7 @@ const { values: opts } = parseArgs({
     // A/B runs against a build with a candidate fix.
     out: { type: "string", default: "out" },
     tag: { type: "string", default: "" },
+    "results-dir": { type: "string", default: RESULTS_DIR },
   },
 });
 
@@ -189,17 +205,19 @@ function printRow(row) {
       `dom ${row.domNodes} cb ${row.tauriCallbacks} listens ${row.liveTauriListens}`,
       `writes ${row.noteWrites}`,
       `page renders/s ${row.pageRendersPerSec}`,
-      `renders PR ${r.PerformanceReview ?? 0} Hdr ${r.AppHeader ?? 0} Cloud ${r.CloudStatus ?? 0} Share ${r.ShareControl ?? 0} Tr ${r.SpeakerTranscript ?? 0}`,
+      `renders PR ${r.PerformanceReview ?? 0} Hdr ${r.AppHeader ?? 0} Cloud ${r.CloudStatus ?? 0} Share ${r.ShareControl ?? 0} Tr ${r.SpeakerTranscript ?? 0} Sc ${r.Scorecard ?? 0} Vid ${r.MediaPlayer ?? 0}`,
     ].join(" | ")
   );
 }
 
 async function main() {
+  const missing = missingFixtures(opts.out);
+  if (missing.length) throw new Error(`can't soak: ${missing.join("; ")}`);
   const seeksTotal = Number(opts.seeks);
   const chars = Number(opts.chars);
   const dwellMs = Number(opts["dwell-ms"]);
-  const media = startMediaServer(VIDEO_DIR);
-  const videoUrl = `http://127.0.0.1:${await media.port}/video/${encodeURIComponent(VIDEO_FILE)}`;
+  const media = startMediaServer(MEDIA_ROOT);
+  const videoUrl = `http://127.0.0.1:${await media.port}/${encodeURI(VIDEO_PATH)}`;
   const app = await startStaticServer(opts.out,Number(process.env.PORT ?? 3599));
   const bridge = createBridgeHandler({ docRoot: DOCS, heroRecordId: RECORD_ID });
   const errors = [];
@@ -242,13 +260,15 @@ async function main() {
     media.stop();
   }
   const growth = findGrowth(rows, SOAK_LIMITS);
-  const out = join(RESULTS_DIR, `review-soak-${seeksTotal}seeks-${chars}chars${opts.tag ? `-${opts.tag}` : ""}.json`);
-  writeFileSync(out, JSON.stringify({ record: RECORD_TITLE, seeksTotal, chars, dwellMs, froze, pageErrors: errors, unknownIpc: bridge.stats.unknownCmds, rows, growth }, null, 2) + "\n");
+  const overBudget = findOverBudget(rows, SOAK_BUDGET);
+  const out = join(opts["results-dir"], `review-soak-${seeksTotal}seeks-${chars}chars${opts.tag ? `-${opts.tag}` : ""}.json`);
+  writeFileSync(out, JSON.stringify({ record: RECORD_TITLE, seeksTotal, chars, dwellMs, froze, pageErrors: errors, unknownIpc: bridge.stats.unknownCmds, rows, growth, overBudget }, null, 2) + "\n");
   console.log(`wrote ${out}`);
   if (errors.length) console.error(`page errors: ${errors.length}, first: ${errors[0]}`);
   for (const g of growth) console.error(`GREW ${g.metric}: ${g.from} -> ${g.to} (limit ${g.limit})`);
-  if (growth.length || froze) process.exitCode = 1;
-  else console.log("flat: nothing grew over the run");
+  for (const b of overBudget) console.error(`OVER BUDGET at seek ${b.seek}: ${b.metric} ${b.value} (limit ${b.limit})`);
+  if (growth.length || overBudget.length || froze) process.exitCode = 1;
+  else console.log("smooth: nothing grew and every interval stayed within budget");
 }
 
 main().catch((error) => {
